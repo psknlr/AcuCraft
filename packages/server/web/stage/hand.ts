@@ -1,4 +1,4 @@
-import { AnimationMixer, Group, LoopOnce, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Vector3, type AnimationAction, type AnimationClip, type Object3D } from "three";
+import { AnimationMixer, Group, LoopOnce, Matrix3, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Vector3, type AnimationAction, type AnimationClip, type Object3D } from "three";
 
 export type HandPose = "pinch" | "tripod" | "palpate" | "press" | "stretch" | "scrape" | "flick" | "release";
 export type HandContact = "pinch" | "index" | "nail" | "palm";
@@ -8,7 +8,14 @@ export interface FingerPose {
   apertureMm?: number;
   /** Local phase of the authored primitive; contact changes are independent of the wrist trajectory. */
   phase: number;
+  /**
+   * How far a pinch has turned the handle it holds since it took hold (rad, right-handed about the hand's +Y, the
+   * needle's outward shaft). The pads roll the handle without slipping: each moves `handleRadiusMm` times this along
+   * the handle's surface, the thumb one way and the index the other, and the point between them stays where it is.
+   */
   rotationRad?: number;
+  /** Radius of the handle in the pinch (mm); 0.7 mm, a coiled handle's, when not given. */
+  handleRadiusMm?: number;
   nailContact?: number;
   intensity?: number;
 }
@@ -72,7 +79,6 @@ export class ArticulatedHand {
       this.mixer.update(0);
     }
     if (this.hasAliases) for (const [node, neutral] of this.neutral) node.quaternion.copy(neutral);
-    const roll = Math.sin((settings.rotationRad ?? 0) * 1.2) * 0.045;
     const aperture = clamp(settings.apertureMm ?? 2, 0, 12) / 1000;
     const pulse = Math.sin(phase * Math.PI * 2);
     const intensity = clamp(settings.intensity ?? 0.5);
@@ -80,13 +86,6 @@ export class ArticulatedHand {
       const node = this.controls.get(name);
       if (node) node.quaternion.multiply(new Quaternion().setFromAxisAngle(axis, angle));
     };
-    // Counter-moving distal joints roll the handle while the contact midpoint remains anchored by the controller.
-    turn("thumb_IP", roll);
-    turn("thumb_MCP", -roll * 0.35);
-
-    turn("index_PIP", -roll);
-    turn("index_DIP", roll * 0.5);
-
     if (settings.pose === "tripod") {
       turn("middle_MCP", pulse * 0.012);
       turn("middle_DIP", -pulse * 0.012);
@@ -106,7 +105,71 @@ export class ArticulatedHand {
       turn("index_DIP", -0.055 * scrape * pulse);
     }
     if (settings.pose === "pinch" || settings.pose === "tripod" || settings.pose === "scrape") this.solveAperture(aperture);
+    // a pinch closed on a handle (pads within a millimetre of it) rolls it; the pads keep their clearance across it
+    // and slide past each other along it, so the distance between them grows as √(gap² + (2rθ)²)
+    const radius = clamp(settings.handleRadiusMm ?? 0.7, 0.1, 3) / 1000;
+    const rolled = (settings.pose === "pinch" || settings.pose === "tripod") && Math.abs(aperture - 2 * radius) <= 0.001 && Number.isFinite(settings.rotationRad) ? settings.rotationRad! : 0;
+    if (rolled !== 0) this.solveRoll(rolled, radius);
     this.model.updateMatrixWorld(true);
+  }
+
+  /**
+   * Roll a held handle by `angle` (rad, right-handed about +Y): rolling without slipping moves each pad by
+   * `radius · angle` along the handle's surface, the thumb's and the index's in opposite directions, so the handle's
+   * axis stays between them. That is a slide along the finger (thumb forward, index back, or the reverse): each digit
+   * makes it by flexing and extending its three joints together (a damped least-squares solve over their flexion
+   * axes), as a finger does, not by swivelling the wrist.
+   */
+  private solveRoll(angle: number, radius: number): void {
+    const digits = [
+      { pad: this.model.getObjectByName("thumb_pad_contact") ?? this.model.getObjectByName("thumb_tip"), joints: ["thumb_CMC", "thumb_MCP", "thumb_IP"].map((n) => this.controls.get(n)) },
+      { pad: this.model.getObjectByName("index_pad_contact") ?? this.model.getObjectByName("index_tip"), joints: ["index_MCP", "index_PIP", "index_DIP"].map((n) => this.controls.get(n)) },
+    ];
+    if (digits.some((d) => !d.pad || d.joints.some((j) => !j))) return;
+    // Solve unmirrored, as the aperture is: a mirrored (left) hand turns the handle the other way in this frame.
+    const mirror = this.model.scale.z;
+    this.model.scale.z = Math.abs(mirror);
+    const turn = mirror < 0 ? -angle : angle;
+    this.root.updateWorldMatrix(true, true);
+    const axis = new Vector3(0, 1, 0).transformDirection(this.root.matrixWorld);
+    const start = digits.map((d) => d.pad!.getWorldPosition(new Vector3()));
+    const centre = start[0]!.clone().add(start[1]!).multiplyScalar(0.5);
+    // where each pad must go: its contact point on the handle, carried round the axis by the turn
+    const targets = start.map((at) => {
+      const out = at.clone().sub(centre);
+      out.addScaledVector(axis, -out.dot(axis));
+      if (out.lengthSq() < 1e-14) return at.clone();
+      return at.clone().addScaledVector(new Vector3().crossVectors(axis, out).normalize(), radius * turn);
+    });
+    const flexion = new Vector3(0, 0, 1);
+    for (let step = 0; step < 8; step++) {
+      let worst = 0;
+      digits.forEach((d, i) => {
+        this.root.updateWorldMatrix(true, true);
+        const at = d.pad!.getWorldPosition(new Vector3());
+        const error = targets[i]!.clone().sub(at);
+        worst = Math.max(worst, error.length());
+        if (error.lengthSq() < 1e-14) return;
+        // the pad's velocity for a unit bend of each joint about its own flexion axis
+        const columns = d.joints.map((joint) => {
+          const bend = flexion.clone().applyQuaternion(joint!.getWorldQuaternion(new Quaternion()));
+          return bend.cross(at.clone().sub(joint!.getWorldPosition(new Vector3())));
+        });
+        const jjt = new Matrix3().set(
+          ...[0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => columns.reduce((sum, col) => sum + col.getComponent(r) * col.getComponent(c), 0) + (r === c ? 1e-7 : 0))) as [number, number, number, number, number, number, number, number, number],
+        );
+        if (Math.abs(jjt.determinant()) < 1e-24) return;
+        const weights = error.clone().applyMatrix3(jjt.invert());
+        d.joints.forEach((joint, k) => {
+          const amount = clamp(columns[k]!.dot(weights), -0.12, 0.12);
+          joint!.quaternion.multiply(new Quaternion().setFromAxisAngle(flexion, amount));
+          joint!.updateWorldMatrix(false, true);
+        });
+      });
+      if (worst < 0.000002) break;
+    }
+    this.model.scale.z = mirror;
+    this.root.updateWorldMatrix(true, true);
   }
 
   /** Geometric thumb/index pad clearance, measured after the articulated pose rather than inferred from angles. */

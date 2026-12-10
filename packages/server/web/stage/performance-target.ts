@@ -9,10 +9,10 @@ export function previewSite(view: AgentView, request: PerformTechniqueAction): C
   let site: ChartSite;
   if (definition.context !== "skin" || request.needleId) {
     const needle = view.needling.find((n) => n.needle === request.needleId);
-    if (!needle?.placement) throw new Error("请选择本次就诊中位置明确的针具 · Choose a needle with a recorded site in this visit.");
+    if (!needle) throw new Error("请选择本次就诊中位置明确的针具 · Choose a needle with a recorded site in this visit.");
     if (definition.context === "retained" && !needle.inPlace) throw new Error("该手法需要留置针 · This technique needs a retained needle.");
     if (definition.context === "removed" && (needle.inPlace || !needle.withdrawn)) throw new Error("请先完成出针 · Withdraw the needle before this aftercare preview.");
-    site = needle.placement;
+    site = { region: needle.geometry.region, side: needle.geometry.side, u: needle.geometry.u, v: needle.geometry.v };
     if (request.mark) {
       const mark = view.localisation.marks.find((m) => m.id === request.mark && !m.stale);
       if (!mark || mark.region !== site.region || mark.side !== site.side || Math.hypot(mark.u - site.u, mark.v - site.v) > 1e-6) throw new Error("标记与针具位置不一致 · Mark and needle sites differ.");

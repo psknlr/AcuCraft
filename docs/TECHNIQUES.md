@@ -4,7 +4,30 @@
 
 Every name uses the same engine path: an inserted needle, the actor's reach and permission, the patient's consent and condition, and the requested depth are checked before any state change. The action records the gesture and produces evidence of what the operator felt. `lift`, `thrust`, `bu` and `xie` use the existing lift-thrust simulation stimulus; `twist` uses the existing rotation stimulus. Bu (tonification) and xie (sedation) receive no special efficacy multiplier or score. Their opposite timing is an illustrative visual convention, not expert-reviewed clinical instruction.
 
-An action may include optional presentation settings:
+## The physical motion
+
+The physical fields of `adjust_needle` (`strokeMm`, `rotationDeg`, `rotationDirection`, `frequencyHz` and `durationSeconds`; units and input limits in [CHARACTER-CONTROL.md](CHARACTER-CONTROL.md)) describe one motion. The engine checks it and the 3D view draws it, both through `needleMotion` and `sampleNeedleMotion` in `packages/core/src/engine/manipulation.ts`. Defaults fill in whatever is left out (2 mm, 90°, 1 Hz, 30 s). An adjustment that names a technique and nothing else is therefore a 30-second manipulation, both in the record and on screen.
+
+| Technique | Axial travel about the working depth *d*, stroke *s* | Rotation |
+|---|---|---|
+| `lift` | out and back, *d* − *s* to *d*, never deeper | none |
+| `thrust` | in and back, *d* to *d* + *s*, never shallower | none |
+| `lift-thrust` | *s*/2 either side of *d* | none |
+| `bu` | *s*/2 either side of *d*, pressing in for a third of each cycle and lifting for two thirds | only when `rotationDeg` is given, with the same timing |
+| `xie` | *s*/2 either side of *d*, pressing in for two thirds of each cycle and lifting for a third | as for `bu` |
+| `rotate`, `twist` | none | alternating: `rotationDeg` either way; one-way: `rotationDeg` per stroke |
+
+- **At rest at both ends.** The needle starts and ends at rest at the working depth. The amplitude rises and falls over a quarter cycle (or a quarter of the duration, if that is shorter) with a quintic ramp, so position, velocity and acceleration have no jumps. In between, the amplitude is exactly the recorded one at the recorded frequency.
+- **A one-way turn is a ratchet**, as fingers make it. In the first half of each cycle the pinch rolls the handle by `rotationDeg`. In the second half the pads ease off and roll back, and the needle stays where it was turned. The number of strokes is duration × frequency, rounded, and at least one. The needle ends turned by strokes × `rotationDeg` and keeps that angle. An alternating turn returns to where it began.
+- **The whole excursion is checked**, not only the working depth. A lift that would bring the tip to the skin is refused (use `remove_needle`). The deepest point of the excursion must lie on the needle's assessed path; otherwise the action is blocked ("the thrust would go … cm past the end of the needle's path"). What the tissue meets is judged at that deepest point.
+- **Time.** The clinical clock advances by the duration. A depth change alone (`none`) costs half a minute, as before.
+
+The motion is a kinematic description, not a dose. Frequency, amplitude and duration are recorded and drawn exactly, but they do not set the patient's response, which comes from the existing qualitative model.
+
+## Legacy presentation settings
+
+Before the physical fields existed, an action could carry presentation settings instead. The 3D view still plays such an action (`motion` without any physical field) as it always did, so saved trajectories look the same:
+
 
 ```json
 {
@@ -26,7 +49,7 @@ These settings tune playback, not clinical dosing: one action remains one simula
 
 `techniqueMotion(technique, elapsedMs, motion?)` is the shared pure sampler for the browser and 3D authoring. It returns `withdrawalMm` (outwards along the shaft), `rotationRad`, `durationMs` and `complete`. A renderer must clamp the outward stroke to the currently retained depth, so the needle neither leaves the skin nor travels deeper than its approved path. Every cycle starts and ends at the resting pose with smooth phase transitions; rotation also returns to its original orientation. `resolveNeedleMotion` exposes the defaults and bounds.
 
-These legacy gestures do not provide a reviewed model of tissue deformation, force, shaft elasticity, haptic feedback or therapeutic effects. Clinical findings and the patient's response continue to come from the deterministic encounter model, independently of the visual animation.
+Neither the physical motion nor these legacy gestures is a reviewed model of tissue deformation, force, haptic feedback or therapeutic effect. Clinical findings and the patient's response still come from the deterministic encounter model, independently of the animation.
 
 ## The 36-entry performance catalogue
 
@@ -42,7 +65,7 @@ These legacy gestures do not provide a reviewed model of tissue deformation, for
 | Compound demonstrations | `shao-shan-huo`, `tou-tian-liang`, `qing-long-bai-wei`, `bai-hu-yao-tou`, `cang-gui-tan-xue`, `chi-feng-ying-yuan`, `long-hu-jiao-zhan`, `zi-wu-dao-jiu`, `yang-zhong-yin-yin`, `yin-zhong-yin-yang` | A retained needle; the catalogue lists each authored phase |
 | Bu/xie demonstrations | `bu` 补, `xie` 泻 | A retained needle |
 
-Compound sequences reorganize the same deterministic motor primitives; their phase names and timing are visible in playback. Source-dependent names such as She, Dong, Nu, Sou and Bo retain their Chinese labels and explicit illustrative status instead of asserting one universally correct traditional definition.
+Compound sequences reorganize the same deterministic motor primitives; their phase names and timing are visible in playback. A flick (`tan` 弹, and the flicks inside compound sequences) sets the needle ringing. The handle swings by `lateralMm` and then rings down as a damped oscillation at 18 Hz with a damping ratio of 0.08, losing most of its swing within about 0.3 s. That is the first bending mode of a 0.25 mm steel shaft standing 20 mm out of the skin and carrying a 0.2 g handle (`FLICK_VIBRATION` in `performance.ts` gives the derivation). Source-dependent names such as She, Dong, Nu, Sou and Bo retain their Chinese labels and explicit illustrative status instead of asserting one universally correct traditional definition.
 
 ```json
 {

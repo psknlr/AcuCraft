@@ -5,7 +5,7 @@ import { EncounterSession } from "@acucraft/agent";
 import { loadContentPack, requireScenario } from "@acucraft/bench";
 import { solveTwoBone, turnTowards } from "../web/stage/kinematics.js";
 import { AvatarRig, MAX_REACH_LEAN } from "../web/stage/rig.js";
-import { Person, patientPlacement, practitionerPlacement } from "../web/stage/cast.js";
+import { Person, WALK_SPEED, patientPlacement, practitionerPlacement } from "../web/stage/cast.js";
 import { practitionerFloorPlacement } from "../web/stage/navigation.js";
 import { SiteFinder } from "../web/stage/sites.js";
 
@@ -104,7 +104,9 @@ describe("avatar walks", () => {
     person.tick(100, 100);
     expect(person.rig).toBe(rig);
     expect(person.rig.root.position.x).toBe(0);
-    expect(person.rig.root.position.z).toBeCloseTo(0.11, 6);
+    // at the world's walking pace (1.2 m/s): the walk drawn takes as long as the record says it took
+    expect(WALK_SPEED).toBeCloseTo(1.2, 9);
+    expect(person.rig.root.position.z).toBeCloseTo(0.1 * WALK_SPEED, 6);
     expect(person.isMoving).toBe(true);
     for (let now = 200; now <= 2200; now += 100) person.tick(now, 100);
     expect(person.rig.root.position.x).toBeCloseTo(1, 6);
@@ -122,7 +124,7 @@ describe("avatar walks", () => {
     person.moveTo({ x: 1, y: 0, z: 1, rot: 90 }, [{ x: 0, z: 1 }, { x: 1, z: 1 }]);
     person.tick(200, 100);
     expect(person.rig.root.position.x).toBe(0);
-    expect(person.rig.root.position.z).toBeCloseTo(0.22, 6);
+    expect(person.rig.root.position.z).toBeCloseTo(0.2 * WALK_SPEED, 6);
     person.dispose();
   });
 });

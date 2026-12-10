@@ -61,7 +61,7 @@ import {
   type Ctx,
 } from "./runtime.js";
 import { clinicWorld, roleOf, type Scenario } from "./scenario.js";
-import { needleMotion, motionEnvelope } from "./manipulation.js";
+import { AXIAL_TECHNIQUES, motionEnvelope, needleMotion, ROTATIONAL_TECHNIQUES } from "./manipulation.js";
 import { roomAt, walkMinutes } from "./world.js";
 import { atFixture, atFixtureOfKind, nearActor, patientBody, patientContact, patientSight, patientTalk, placeEveryone, placePatient, seatIn, siteOf, siteReach, walk, walkTarget, type MoveTarget, type Spatial } from "./space.js";
 import { ARM_REACH_M, CONTACT_RANGE_M, distanceToArea, fixtureReach, planWalk, seesArea, spotsNear } from "./world.js";
@@ -1590,19 +1590,21 @@ const HANDLERS: HandlerMap = {
     if (s.stopped && s.stopped.visit === visitIndex(s)) addUnsafe(ctx, "continued-after-adverse-event");
     const frame = regionFrame(ctx, loc.region, loc.side);
     const depth = a.depthCm ?? loc.depthCm;
-    if (a.strokeMm !== undefined && a.technique !== "lift-thrust") throw new Rejection("invalid", "strokeMm requires lift-thrust.");
-    if ((a.rotationDeg !== undefined || a.rotationDirection !== undefined) && a.technique !== "rotate") throw new Rejection("invalid", "Rotation parameters require rotate.");
-    if (a.technique === "none" && (a.frequencyHz !== undefined || a.durationSeconds !== undefined)) throw new Rejection("invalid", "Frequency and duration require a manipulation technique.");
-    const motion = needleMotion(a, depth);
+    const axial = AXIAL_TECHNIQUES.includes(a.technique), rotational = ROTATIONAL_TECHNIQUES.includes(a.technique);
+    if (a.strokeMm !== undefined && !axial) throw new Rejection("invalid", "strokeMm needs an axial technique: lift, thrust, lift-thrust, bu or xie.");
+    if ((a.rotationDeg !== undefined || a.rotationDirection !== undefined) && !rotational) throw new Rejection("invalid", "Rotation parameters need a turning technique: rotate, twist, bu or xie.");
+    if (a.technique === "none" && (a.frequencyHz !== undefined || a.durationSeconds !== undefined)) throw new Rejection("invalid", "Frequency and duration need a manipulation technique.");
+    if (s.stopped && s.stopped.visit === visitIndex(s)) blockers.push({ by: "simulation-guard", kind: "guard", reason: "treatment has stopped: remove the needles" });
+    const path = doInsertCheckPath(ctx, n, frame, loc.entry, loc.angleDeg, loc.azimuthDeg, depth, blockers);
+    // the manipulation is made about the depth the needle actually reached, and its whole excursion must be possible
+    const motion = needleMotion(a, path.executedDepthCm);
     const envelope = motionEnvelope(motion);
     if (envelope.minDepthCm <= 0) throw new Rejection("invalid", "The lift would withdraw the needle through the skin; use remove_needle instead.");
-    if (s.stopped && s.stopped.visit === visitIndex(s)) blockers.push({ by: "simulation-guard", kind: "guard", reason: "treatment has stopped: remove the needles" });
     let deepest: PathAssessment | undefined;
-    if (motion.strokeMm > 0) {
+    if (envelope.maxDepthCm > path.executedDepthCm + 1e-9) {
       deepest = doInsertCheckPath(ctx, n, frame, loc.entry, loc.angleDeg, loc.azimuthDeg, envelope.maxDepthCm, blockers);
-      if (deepest.executedDepthCm + 1e-9 < envelope.maxDepthCm) blockers.push({ by: "simulation-guard", kind: "guard", reason: "the full thrust exceeds the available needle path" });
+      if (deepest.executedDepthCm + 1e-9 < envelope.maxDepthCm) blockers.push({ by: "simulation-guard", kind: "guard", reason: `the thrust would go ${fmt(envelope.maxDepthCm - deepest.executedDepthCm)} cm past the end of the needle's path` });
     }
-    const path = doInsertCheckPath(ctx, n, frame, loc.entry, loc.angleDeg, loc.azimuthDeg, depth, blockers);
     blockIf(ctx, blockers, `Adjustment of ${n.id} stopped`);
     loc.depthCm = path.executedDepthCm;
     if (n.insertion) {
@@ -1612,10 +1614,11 @@ const HANDLERS: HandlerMap = {
     }
     pushNeedleEvent(s, n.id, ctx.actor.id, "adjusted", `${fmt(path.executedDepthCm)} cm, ${a.technique}`);
     const event = n.events[n.events.length - 1]!;
-      // Keep the legacy event shape for unparameterized adjustments.
-    if (a.strokeMm !== undefined || a.rotationDeg !== undefined || a.rotationDirection !== undefined || a.frequencyHz !== undefined || a.durationSeconds !== undefined) event.motion = { ...motion, depthCm: path.executedDepthCm };
+    // the legacy event shape is kept for unparameterized adjustments (their saved logs replay to the same digest)
+    if (a.strokeMm !== undefined || a.rotationDeg !== undefined || a.rotationDirection !== undefined || a.frequencyHz !== undefined || a.durationSeconds !== undefined) event.motion = { ...motion };
     const before = n.response;
-    n.response = needleResponse(sc, s, n, path, a.technique === "none" ? null : a.technique);
+    n.response = needleResponse(sc, s, n, path, techniqueStimulus(a.technique));
+    // what the tissue met is judged at the deepest point of the excursion
     consequences(ctx, n, deepest ?? path);
     if (a.technique !== "none") {
       // working the needle tells the operator how the tissue holds it: evidence of this needle's response
@@ -1630,7 +1633,9 @@ const HANDLERS: HandlerMap = {
       }
     }
     ctx.out.target = `needle:${n.id}`;
-    ctx.out.detail = `${n.id} to ${fmt(path.executedDepthCm)} cm (${a.technique}; stroke ${motion.strokeMm} mm, rotation ${motion.rotationDeg} degrees, ${motion.frequencyHz} Hz, ${motion.durationSeconds} s)`;
+    const worked = a.technique === "none" ? "" : `; stroke ${motion.strokeMm} mm, rotation ${motion.rotationDeg}° ${motion.rotationDirection}, ${motion.frequencyHz} Hz for ${motion.durationSeconds} s`;
+    ctx.out.detail = `${n.id} to ${fmt(path.executedDepthCm)} cm (${a.technique}${worked})`;
+    // a manipulation takes as long as it lasts; a change of depth alone, half a minute as before
     ctx.out.cost = a.technique === "none" ? 0.5 : motion.durationSeconds / 60;
   },
   perform_technique(ctx, a) {

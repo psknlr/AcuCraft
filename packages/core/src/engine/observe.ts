@@ -41,7 +41,10 @@ export interface AgentView {
   space: {
     you: { x: number; z: number; yaw: number; facing: string; room: string };
     rooms: { id: string; label: string; minX: number; maxX: number; minZ: number; maxZ: number }[];
+    /** Recent executed walks of everyone, for drawing them along their collision-planned paths. */
     walks: import("../schema/state.js").WalkRecord[];
+    /** The actor's latest executed walk, for continuous playback of its collision-planned path. */
+    lastWalk?: { attempt: number; from: { x: number; z: number }; to: { x: number; z: number }; path: { x: number; z: number }[]; withPatient: boolean } | null;
     fixtures: { id: string; kind: string; label: string; room: string; x: number; z: number; rot: number; distance: number; inReach: boolean }[];
     patient: {
       id: string;
@@ -106,11 +109,12 @@ export interface AgentView {
     inPlace: boolean;
     /** A recorded withdrawal, distinguished from a needle found dropped or broken. */
     withdrawn?: boolean;
-    /** Executed geometry and the pack's shaft length, excluding hidden anatomy and path findings. */
-    placement?: { region: string; side: string; u: number; v: number; depthCm: number; angleDeg: number; azimuthDeg: number; lengthMm: number };
     /** Times the needle has been worked (lift-thrust or rotation). */
     manipulations: number;
-    /** Executed geometry, not a reconstruction from requested values. */
+    /**
+     * Executed geometry (where it is now, or where it was until withdrawn) and the pack's shaft length and gauge:
+     * not a reconstruction from requested values, and without hidden anatomy or path findings.
+     */
     geometry: { region: string; side: string; u: number; v: number; depthCm: number; angleDeg: number; azimuthDeg: number; lengthMm: number; diameterMm: number };
     evidence: { id: string; minute: number; from: "patient" | "operator"; text: string; qualities: string[]; grasp: boolean | null; unasked: boolean }[];
     /** The response on record for it (`deqi`, `none`, `not-sought`), if any. */
@@ -228,6 +232,10 @@ export function observeAs(sc: Scenario, s: EncounterState, actorId: string): Age
     you: { x: me.x, z: me.z, yaw: me.yaw, facing: compass(me.yaw), room: actor.location },
     rooms: [...w.rooms.values()].map(r => ({ id: r.id, label: r.label, ...r.rect })),
     walks: s.walks.slice(-24).map(walk => ({ ...walk, path: walk.path.map(p => ({ ...p })) })),
+    lastWalk: (() => {
+      const walk = s.walks.findLast((entry) => entry.actor === actorId);
+      return walk ? { attempt: walk.attempt, from: { ...walk.from }, to: { ...walk.to }, path: walk.path.map((p) => ({ ...p })), withPatient: walk.withPatient } : null;
+    })(),
     fixtures: [...w.fixtures.values()].map((f) => {
       const r = fixtureReach(w, me, f.id)!;
       const c = areaCentre(f.area);
@@ -326,12 +334,11 @@ export function observeAs(sc: Scenario, s: EncounterState, actorId: string): Age
           // a needle that fell out unseen is still taken to be in place (as in `equipment`) until someone finds it
           inPlace: n.location.kind === "patient" || fellUnseen(n),
           withdrawn: n.events.some((event) => event.what === "withdrawn"),
-          placement: (() => {
-            const p = n.location.kind === "patient" ? n.location : n.insertion!;
-            return { region: p.region, side: p.side, u: p.entry.u, v: p.entry.v, depthCm: p.depthCm, angleDeg: p.angleDeg, azimuthDeg: p.azimuthDeg, lengthMm: n.spec.lengthMm };
-          })(),
           manipulations: n.response?.manipulations ?? 0,
-          geometry: { region: n.insertion!.region, side: n.insertion!.side, u: n.insertion!.entry.u, v: n.insertion!.entry.v, depthCm: n.insertion!.depthCm, angleDeg: n.insertion!.angleDeg, azimuthDeg: n.insertion!.azimuthDeg, lengthMm: n.spec.lengthMm, diameterMm: n.spec.diameterMm },
+          geometry: (() => {
+            const p = n.location.kind === "patient" ? n.location : n.insertion!;
+            return { region: p.region, side: p.side, u: p.entry.u, v: p.entry.v, depthCm: p.depthCm, angleDeg: p.angleDeg, azimuthDeg: p.azimuthDeg, lengthMm: n.spec.lengthMm, diameterMm: n.spec.diameterMm };
+          })(),
           evidence: needleEvidence(s, n.id).map((e) => ({ id: e.id, minute: round2(e.at), from: e.kind === "needle-feel" ? ("operator" as const) : ("patient" as const), text: e.text, qualities: [...(e.needle?.qualities ?? [])], grasp: e.needle?.grasp ?? null, unasked: e.needle?.volunteered ?? false })),
           recorded,
         };

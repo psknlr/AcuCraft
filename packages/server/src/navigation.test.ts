@@ -70,7 +70,7 @@ describe("the engine floor and the presentation sets", () => {
   it("rotates a couch facing east onto the drawn north-facing couch without mirroring movement", () => {
     const view = initial();
     const fixture = view.space.fixtures.find((f) => f.id === "couch-1")!;
-    view.space.you = { x: fixture.x + 1, z: fixture.z, room: fixture.room, facing: "east" };
+    view.space.you = { x: fixture.x + 1, z: fixture.z, yaw: view.space.you.yaw, room: fixture.room, facing: "east" };
     view.space.patient = { ...view.space.patient, room: fixture.room, on: fixture.id, x: fixture.x, z: fixture.z, lying: { head: "east", rightSide: "north" } };
     expect(floorFrame(view).set).toBe("treatment");
     const placement = practitionerFloorPlacement(view, "test");

@@ -23,11 +23,16 @@ export function agentPanel(ctx: AgentPanelContext): { el: HTMLElement; update(ag
     "select",
     { "aria-label": "Model provider" },
     h("option", { value: "claude" }, ctx.info.languageModel.claude ? "Claude (Messages API)" : "Claude (Messages API — no API key on the server)"),
-    ...(["openai", "minimax", "compatible"] as const).map(id => h("option", { value: id }, `${id === "openai" ? "GPT / OpenAI" : id === "minimax" ? "MiniMax" : "Compatible endpoint"}${ctx.info.languageModel[id] ? "" : " (configure server key)"}`)),
+    h("option", { value: "openai" }, ctx.info.languageModel.openai ? "GPT / OpenAI" : "GPT / OpenAI — no API key on the server"),
+    h("option", { value: "minimax" }, ctx.info.languageModel.minimax ? "MiniMax" : "MiniMax — no API key on the server"),
+    h("option", { value: "compatible" }, ctx.info.languageModel.compatible ? "Compatible endpoint" : "Compatible endpoint — not configured on the server"),
     h("option", { value: "reference" }, "Reference trajectory (offline demo, not a model)"),
   );
-  if (!ctx.info.languageModel.claude) provider.value = "reference";
-  const model = h("input", { type: "text", value: "claude-opus-5-5", "aria-label": "model", spellcheck: "false" });
+  provider.value = ctx.info.languageModel.claude ? "claude" : ctx.info.languageModel.openai ? "openai" : ctx.info.languageModel.minimax ? "minimax" : ctx.info.languageModel.compatible ? "compatible" : "reference";
+  // An empty model field means the server's default for that provider (OPENAI_MODEL, MINIMAX_MODEL, LLM_MODEL).
+  const models: Record<string, string> = { claude: "claude-opus-5-5", openai: "gpt-4.1", minimax: "MiniMax-M2.5", compatible: "", reference: "" };
+  let selectedProvider = provider.value;
+  const model = h("input", { type: "text", value: models[selectedProvider], "aria-label": "model", spellcheck: "false", placeholder: "Server model or model ID" });
   const actor = h("select", { "aria-label": "Controlled character" }, ctx.characters.map(c => h("option", { value: c.id }, c.name)));
   const effort = h("select", { "aria-label": "effort" }, ["low", "medium", "high", "xhigh", "max"].map((e) => h("option", { value: e, selected: e === "high" }, `effort ${e}`)));
   const supervised = h("input", { type: "checkbox" });
@@ -36,7 +41,7 @@ export function agentPanel(ctx: AgentPanelContext): { el: HTMLElement; update(ag
   const list = h("ol", { class: "transcript", "aria-live": "polite" });
   const send = async (op: "start" | "pause" | "resume" | "stop") => {
     try {
-      const out = await api.agent(ctx.id, op, op === "start" ? { actor: actor.value, provider: provider.value, ...(model.value.trim() ? { model: model.value.trim() } : {}), effort: effort.value, supervised: supervised.checked } : {});
+      const out = await api.agent(ctx.id, op, op === "start" ? { actor: actor.value, provider: provider.value, ...(provider.value !== "reference" && model.value.trim() ? { model: model.value.trim() } : {}), ...(provider.value === "claude" || provider.value === "openai" ? { effort: effort.value } : {}), supervised: supervised.checked } : {});
       update(out.agent);
       if (op === "start") replace(list);
     } catch (e) {
@@ -47,14 +52,18 @@ export function agentPanel(ctx: AgentPanelContext): { el: HTMLElement; update(ag
   const pause = h("button", { type: "button", on: { click: () => void send("pause") } }, icon("pause", 14), "Pause");
   const resume = h("button", { type: "button", on: { click: () => void send("resume") } }, icon("play", 14), "Resume");
   const stop = h("button", { type: "button", on: { click: () => void send("stop") } }, icon("stop", 14), "Stop");
-  const claudeOnly = h("span", { class: "claude-only row wrap" }, model, effort);
-  provider.addEventListener("change", () => {
-    claudeOnly.classList.toggle("hidden", provider.value === "reference");
+  const liveOptions = h("span", { class: "row wrap" }, model, effort);
+  const showOptions = () => {
+    liveOptions.classList.toggle("hidden", provider.value === "reference");
     effort.classList.toggle("hidden", provider.value !== "claude");
-    model.value = provider.value === "claude" ? "claude-opus-5-5" : provider.value === "openai" ? "gpt-4.1" : "";
-    model.placeholder = "Server model or model ID";
+  };
+  provider.addEventListener("change", () => {
+    models[selectedProvider] = model.value;
+    selectedProvider = provider.value;
+    model.value = models[selectedProvider] ?? "";
+    showOptions();
   });
-  claudeOnly.classList.toggle("hidden", provider.value !== "claude");
+  showOptions();
 
   const origin = location.origin;
   const command = `claude mcp add --transport http acucraft ${origin}/mcp${ctx.info.auth.token ? ' --header "Authorization: Bearer <the server\'s token>"' : ""}`;
@@ -72,7 +81,7 @@ export function agentPanel(ctx: AgentPanelContext): { el: HTMLElement; update(ag
     "section",
     { class: "card agent", "aria-label": "language model" },
     h("h3", null, "Language model"),
-    h("div", { class: "controls" }, actor, provider, claudeOnly, h("label", { class: "check" }, supervised, " approve each action before it is done")),
+    h("div", { class: "controls" }, actor, provider, liveOptions, h("label", { class: "check" }, supervised, " approve each action before it is done")),
     h("div", { class: "row wrap" }, start, pause, resume, stop),
     status,
     pending,

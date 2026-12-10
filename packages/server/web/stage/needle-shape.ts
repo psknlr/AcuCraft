@@ -2,7 +2,8 @@ import { BufferAttribute, BufferGeometry, Quaternion, Vector3 } from "three";
 
 const SEGMENTS = 16;
 const SIDES = 8;
-const RADIUS = 0.00024;
+/** The radius drawn when none is given (m). */
+const RADIUS = 0.000125;
 
 /**
  * An exterior-only, length-preserving drawing aid. The entry point stays at the origin; the interior needle
@@ -45,7 +46,7 @@ export function exteriorGeometry(): BufferGeometry {
   return geometry;
 }
 
-export function updateExteriorGeometry(geometry: BufferGeometry, points: Vector3[]): void {
+export function updateExteriorGeometry(geometry: BufferGeometry, points: Vector3[], radius = RADIUS): void {
   const positions = geometry.getAttribute("position") as BufferAttribute;
   const normals = geometry.getAttribute("normal") as BufferAttribute;
   const tangent = new Vector3(), normal = new Vector3(), turn = new Quaternion();
@@ -59,7 +60,7 @@ export function updateExteriorGeometry(geometry: BufferGeometry, points: Vector3
       const angle = side / SIDES * Math.PI * 2;
       normal.set(Math.cos(angle), 0, Math.sin(angle)).applyQuaternion(turn);
       const index = i * (SIDES + 1) + side;
-      positions.setXYZ(index, centre.x + normal.x * RADIUS, centre.y + normal.y * RADIUS, centre.z + normal.z * RADIUS);
+      positions.setXYZ(index, centre.x + normal.x * radius, centre.y + normal.y * radius, centre.z + normal.z * radius);
       normals.setXYZ(index, normal.x, normal.y, normal.z);
     }
   }

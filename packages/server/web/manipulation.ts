@@ -408,7 +408,7 @@ export function manipulationControls(id: string, hooks: Hooks): ManipulationCont
     const view = snapshot.view;
     const entry = definition();
     const onNeedle = mode.value !== "insertion" && entry?.context !== "skin";
-    const needleSite = onNeedle ? view.needling.find((n) => n.needle === needle.value)?.placement : null;
+    const needleSite = onNeedle ? view.needling.find((n) => n.needle === needle.value)?.geometry : null;
     const markSite = !onNeedle ? view.localisation.marks.find((m) => m.id === mark.value && !m.stale) : null;
     const target = needleSite ?? markSite ?? (!onNeedle && region.value ? { region: region.value, side: side.value } : null);
     if (!target) { showError(new Error("请先选择针具或定位部位 · Choose a needle or body site first.")); return; }

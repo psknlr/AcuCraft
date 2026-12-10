@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Group, Vector3 } from "three";
 import { NeedleLayer, type NeedleSpec } from "../web/stage/needles.js";
 import { NeedleProcedure } from "../web/stage/procedure.js";
-import { sampleProcedure } from "../web/stage/choreography.js";
+import { depthChangeMs, sampleProcedure } from "../web/stage/choreography.js";
 import type { Person } from "../web/stage/cast.js";
-import { createEncounter, observeAs, step, type ActionRequestInput, type EncounterState } from "@acucraft/core";
+import { createEncounter, observeAs, sampleNeedleMotion, step, type ActionRequestInput, type EncounterState, type NeedleMotion } from "@acucraft/core";
 import { loadContentPack, requireScenario } from "@acucraft/bench";
 
 /** No WebGL or pixel rendering: these tests exercise the actual scene graph, clock and lifecycle. */
@@ -186,12 +186,47 @@ describe("rendered needle depths", () => {
     needles.clear();
   });
 
-  it("does not retain a deeper visual tip after an authoritative shallower adjustment", () => {
+  it("leaves a change of depth to the hand: the needle stays put until the pinch moves it, then rests on record", () => {
     const needles = new NeedleLayer();
     needles.sync([spec("needle-a", 3)], 0, false);
     needles.sync([spec("needle-a", 0.5)], 10, true);
     needles.tick(16, 26);
-    expect(body(needles).position.y).toBeGreaterThanOrEqual(-0.005 - 1e-9);
+    // nothing has touched it yet: no needle slides out of the skin on its own
+    expect(body(needles).position.y).toBeCloseTo(-0.03, 9);
+    expect(needles.transitions()).toEqual([{ id: "needle-a", kind: "adjust" }]);
+    expect(needles.pendingDepth("needle-a")).toBeCloseTo(-0.025, 9);
+    needles.progressDepth("needle-a", 0.5);
+    expect(body(needles).position.y).toBeCloseTo(-0.0175, 9);
+    needles.progressDepth("needle-a", 1);
+    needles.tick(16, 42);
+    expect(body(needles).position.y).toBeCloseTo(-0.005, 9);
+    expect(needles.transitions()).toEqual([]);
+    needles.clear();
+  });
+
+  it("makes the change of depth in the pinch, at the pace it takes, never past either end", () => {
+    const needles = new NeedleLayer();
+    const actor = practitioner();
+    const procedure = new NeedleProcedure(needles, () => actor, () => {});
+    needles.sync([spec("needle-a", 3)], 0, false);
+    needles.sync([spec("needle-a", 0.5)], 10, true);
+    procedure.sync();
+    const operation = depthChangeMs(0.025);
+    expect(operation).toBe(2750);
+    let last = -0.03;
+    for (let time = 0; time <= 1070 + operation + 900; time += 20) {
+      procedure.tick(time);
+      needles.tick(20, time);
+      const y = body(needles).position.y;
+      // still while the hand reaches; then out, steadily, without overshoot
+      if (time <= 1070) expect(y).toBeCloseTo(-0.03, 9);
+      expect(y).toBeGreaterThanOrEqual(last - 1e-12);
+      expect(y).toBeLessThanOrEqual(-0.005 + 1e-12);
+      last = y;
+    }
+    expect(body(needles).position.y).toBeCloseTo(-0.005, 9);
+    expect(needles.transitions()).toEqual([]);
+    procedure.dispose();
     needles.clear();
   });
 
@@ -231,8 +266,8 @@ describe("the presentation allow-list", () => {
     const state = advance((r) => r.action.type === "adjust_needle");
     const view = observeAs(scenario, state, "practitioner");
     const needle = state.needles["pack-a.1"]!;
-    const placed = view.needling.find((n) => n.needle === "pack-a.1")!.placement!;
-    expect(Object.keys(placed).sort()).toEqual(["region", "side", "u", "v", "depthCm", "angleDeg", "azimuthDeg", "lengthMm"].sort());
+    const placed = view.needling.find((n) => n.needle === "pack-a.1")!.geometry;
+    expect(Object.keys(placed).sort()).toEqual(["region", "side", "u", "v", "depthCm", "angleDeg", "azimuthDeg", "lengthMm", "diameterMm"].sort());
     expect(placed.depthCm).toBe(needle.insertion!.depthCm);
     expect(placed.lengthMm).toBe(needle.spec.lengthMm);
     expect(JSON.stringify(placed)).not.toMatch(/findings|tipTissue|nearest|configuration/);
@@ -243,7 +278,7 @@ describe("the presentation allow-list", () => {
     const result = step(scenario, state, { requestId: "depth-clamped", actor: "practitioner", patient: "patient", action: { type: "adjust_needle", needleId: "pack-a.1", depthCm: 10, technique: "none" } }, { strict: true });
     const retained = result.state.needles["pack-a.1"]!.location;
     if (retained.kind !== "patient") throw new Error("Needle is not retained");
-    const placed = observeAs(scenario, result.state, "practitioner").needling[0]!.placement!;
+    const placed = observeAs(scenario, result.state, "practitioner").needling[0]!.geometry;
     expect(placed.depthCm).toBe(retained.depthCm);
     expect(placed.depthCm).toBeLessThan(10);
   });
@@ -259,5 +294,100 @@ describe("the presentation allow-list", () => {
     const supportWalk = observeAs(scenario, state, "assistant").space.lastWalk;
     const actualSupport = state.walks.findLast((w) => w.actor === "assistant");
     expect(supportWalk?.attempt ?? null).toBe(actualSupport?.attempt ?? null);
+  });
+});
+
+describe("physical manipulation in the hand", () => {
+  const liftThrust: NeedleMotion = { technique: "lift-thrust", depthCm: 2, strokeMm: 2, rotationDeg: 0, rotationDirection: "alternating", frequencyHz: 1, durationSeconds: 3 };
+  const start = 1070;
+
+  it("draws exactly the recorded stroke at the recorded frequency, about the depth on record", () => {
+    const needles = new NeedleLayer();
+    const actor = practitioner();
+    const procedure = new NeedleProcedure(needles, () => actor, () => {});
+    needles.sync([spec("needle-a", 2)], 0, false);
+    procedure.manipulate("needle-a", liftThrust);
+    procedure.tick(0);
+    procedure.tick(start - 10);
+    expect(body(needles).position.y).toBeCloseTo(-0.02, 9);
+    for (const seconds of [0.1, 0.25, 0.75, 1.25, 1.4, 2.25, 2.9]) {
+      procedure.tick(start + seconds * 1000);
+      expect(body(needles).position.y, `${seconds} s`).toBeCloseTo(-sampleNeedleMotion(liftThrust, seconds).depthCm / 100, 9);
+      // a quarter-cycle in, at full amplitude: the deepest point, half the 2 mm stroke below the working depth
+      if (seconds === 1.25) expect(body(needles).position.y).toBeCloseTo(-0.021, 9);
+    }
+    expect(procedure.playback.phase).toMatch(/1 Hz · 幅度 stroke 2 mm · 3 s/);
+    procedure.tick(20_000);
+    expect(body(needles).position.y).toBeCloseTo(-0.02, 9);
+    procedure.dispose();
+    needles.clear();
+  });
+
+  it("holds hand and needle together when the playback is paused, and plays them at the chosen speed", () => {
+    const needles = new NeedleLayer();
+    const actor = practitioner();
+    const procedure = new NeedleProcedure(needles, () => actor, () => {});
+    needles.sync([spec("needle-a", 2)], 0, false);
+    procedure.manipulate("needle-a", liftThrust);
+    procedure.tick(0);
+    procedure.tick(start + 400);
+    const held = body(needles).position.y;
+    procedure.setPlayback({ paused: true });
+    procedure.tick(start + 5000);
+    expect(body(needles).position.y).toBe(held);
+    procedure.setPlayback({ paused: false, speed: 0.5 });
+    procedure.tick(start + 5000 + 1700);
+    // 0.4 s played, then 1.7 s at half speed: 1.25 s into the manipulation
+    expect(body(needles).position.y).toBeCloseTo(-sampleNeedleMotion(liftThrust, 1.25).depthCm / 100, 9);
+    procedure.dispose();
+    needles.clear();
+  });
+
+  it("leaves a one-way turn turned, every stroke on record, and a cut-short one where the hand stopped", () => {
+    const turn: NeedleMotion = { technique: "rotate", depthCm: 2, strokeMm: 0, rotationDeg: 90, rotationDirection: "clockwise", frequencyHz: 1, durationSeconds: 3 };
+    const needles = new NeedleLayer();
+    const actor = practitioner();
+    const procedure = new NeedleProcedure(needles, () => actor, () => {});
+    needles.sync([spec("needle-a", 2)], 0, false);
+    procedure.manipulate("needle-a", turn);
+    procedure.tick(0);
+    procedure.tick(start + 1250);
+    // a stroke and a half in: the second stroke is half made
+    expect(body(needles).rotation.y).toBeCloseTo(-1.5 * Math.PI / 2, 9);
+    procedure.tick(20_000);
+    expect(body(needles).rotation.y).toBeCloseTo(-3 * Math.PI / 2, 9);
+    procedure.manipulate("needle-a", turn);
+    procedure.tick(20_000);
+    procedure.tick(20_000 + start + 1000);
+    procedure.stopWork();
+    expect(body(needles).rotation.y).toBeCloseTo(-4 * Math.PI / 2, 9);
+    expect(procedure.group.visible).toBe(false);
+    procedure.dispose();
+    needles.clear();
+  });
+
+  it("shows a long manipulation at its true rate, leaving out whole cycles from its steady middle", () => {
+    const long: NeedleMotion = { ...liftThrust, durationSeconds: 60 };
+    const needles = new NeedleLayer();
+    const actor = practitioner();
+    const procedure = new NeedleProcedure(needles, () => actor, () => {});
+    needles.sync([spec("needle-a", 2)], 0, false);
+    procedure.manipulate("needle-a", long);
+    procedure.tick(0);
+    procedure.tick(start + 250);
+    expect(procedure.playback.phase).toMatch(/showing 6\.0 s, 54 个周期略去 cycles left out/);
+    expect(procedure.playback.durationMs).toBe(start + 6000 + 850);
+    let last = body(needles).position.y;
+    for (let time = start + 260; time < start + 5740; time += 10) {
+      procedure.tick(time);
+      const y = body(needles).position.y;
+      // at 1 Hz and 1 mm either side the tip moves at most 2π mm/s: no jump at the cut
+      expect(Math.abs(y - last), `${time}`).toBeLessThan(2 * Math.PI * 0.001 * 0.010 + 1e-9);
+      expect(y).toBeLessThanOrEqual(-0.019 + 1e-9);
+      expect(y).toBeGreaterThanOrEqual(-0.021 - 1e-9);
+      last = y;
+    }
+    procedure.dispose();
+    needles.clear();
   });
 });

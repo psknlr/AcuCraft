@@ -27,7 +27,7 @@ function views() {
 const prepared = views();
 const parse = (request: Omit<PerformTechniqueAction, "type">) => PerformTechniqueSchema.parse({ type: "perform_technique", ...request });
 const site = (() => {
-  const placement = prepared.retained.needling.find((needle) => needle.needle === prepared.needleId)!.placement!;
+  const placement = prepared.retained.needling.find((needle) => needle.needle === prepared.needleId)!.geometry;
   return { region: placement.region, side: placement.side, u: placement.u, v: placement.v };
 })();
 
@@ -65,7 +65,7 @@ describe("local preview targets from the practitioner's public view", () => {
     expect(() => previewSite(prepared.removed, parse({ technique: "nian", needleId: prepared.needleId }))).toThrow(/retained needle/);
     expect(() => previewSite(prepared.retained, parse({ technique: "nian", needleId: "other-visit-needle" }))).toThrow(/recorded site/);
     const missing = structuredClone(prepared.retained);
-    delete missing.needling[0]!.placement;
+    missing.needling = missing.needling.filter((n) => n.needle !== prepared.needleId);
     expect(() => previewSite(missing, parse({ technique: "nian", needleId: prepared.needleId }))).toThrow(/recorded site/);
   });
 
@@ -108,6 +108,6 @@ describe("local preview targets from the practitioner's public view", () => {
       expect(PerformTechniqueSchema.safeParse(input).success).toBe(false);
       expect(() => previewSite(prepared.retained, input as PerformTechniqueAction)).toThrow(/finite/);
     }
-    expect(prepared.retained.needling[0]!.placement).toMatchObject(site);
+    expect(prepared.retained.needling[0]!.geometry).toMatchObject(site);
   });
 });

@@ -14,12 +14,14 @@ describe("moving figures", () => {
   it("keeps the same mesh and follows corners when walking", () => {
     const person = new Person({}, patientPlacement("standing", "consult-room", 165, "walk-test"));
     const body = person.rig.body;
-    person.moveTo({ x: 1, y: 0, z: 1, rot: 0 }, { attempt: 1, actor: "patient", from: { x: 0, z: 0 }, path: [{ x: 1, z: 0 }], to: { x: 1, z: 1 } } as import("@acucraft/core").WalkRecord, true);
+    person.moveTo({ x: 0, y: 0, z: 0, rot: 0 }, [], false);
+    // beside the patient, at the world's escorting pace (0.8 m/s)
+    person.moveTo({ x: 1, y: 0, z: 1, rot: 0 }, [{ x: 1, z: 0 }, { x: 1, z: 1 }], true, 0.8);
     person.tick(100, 100);
     expect(person.rig.body).toBe(body);
-    expect(person.rig.root.position.x).toBeCloseTo(0.12);
+    expect(person.rig.root.position.x).toBeCloseTo(0.08, 9);
     expect(person.rig.root.position.z).toBe(0);
-    for (let t = 200; t < 2500; t += 100) person.tick(t, 100);
+    for (let t = 200; t < 3000; t += 100) person.tick(t, 100);
     expect(person.rig.root.position.x).toBeCloseTo(1);
     expect(person.rig.root.position.z).toBeCloseTo(1);
     person.dispose();

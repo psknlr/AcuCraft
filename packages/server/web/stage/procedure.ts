@@ -1,14 +1,14 @@
 import { Group, Mesh, Vector3, type Material, type Quaternion } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import {
-  manipulationTechnique, resolveManipulationMotion, resolveNeedleMotion, sampleTechnique,
-  type ManipulationMotionSettings, type ManipulationTechniqueId, type NeedleMotionSettings, type NeedleTechnique,
-  type ResolvedManipulationMotion, type TechniqueMotionSample,
+  manipulationTechnique, needlePlayback, resolveManipulationMotion, resolveNeedleMotion, sampleNeedleMotion, sampleTechnique,
+  type ManipulationMotionSettings, type ManipulationTechniqueId, type NeedleMotion, type NeedleMotionSettings, type NeedlePlayback,
+  type NeedleTechnique,
 } from "@acucraft/core";
 import type { Person } from "./cast.js";
 import type { NeedleLayer } from "./needles.js";
 import type { SkinSite } from "./sites.js";
-import { sampleProcedure, type ProcedureKind } from "./choreography.js";
+import { depthChangeMs, sampleProcedure, settle, type ProcedureKind } from "./choreography.js";
 import { ArticulatedHand, handOrientation, surfaceHandOrientation, type HandContact, type HandPose } from "./hand.js";
 
 export interface InsertionPresentation {
@@ -38,18 +38,26 @@ export interface ProcedurePlayback {
   reachWarning?: string | null;
 }
 export interface PlaybackControl { paused?: boolean; speed?: number; progress?: number }
-interface LegacyGesture {
+/** The pinch on a needle's handle: inserting it, withdrawing it, moving it to a new depth, working it. */
+interface NeedleGesture {
   id: string;
   kind: ProcedureKind;
   technique?: NeedleTechnique;
+  /** An older log's presentation-only playback (`adjust_needle.motion`). */
   motion?: NeedleMotionSettings;
+  /** The engine's physical manipulation, and what of it is played. */
+  manipulation?: { motion: NeedleMotion; playback: NeedlePlayback };
   presentation?: InsertionPresentation;
 }
 interface PerformanceGesture { id: string; kind: "performance"; input: TechniquePerformanceInput; preview: boolean }
-type Gesture = LegacyGesture | PerformanceGesture;
+type Gesture = NeedleGesture | PerformanceGesture;
 type ActiveGesture = Gesture & {
   start: number; side: "left" | "right"; worked: boolean; finished: boolean;
   grip: Vector3; axis: Vector3; elapsed: number; lastNow: number; primeClock: boolean;
+  /** The change of depth the pinch makes first (ms; 0: none), and whether it is made. */
+  depthMs: number; depthDone: boolean;
+  /** The needle's turn when the pinch took hold: the fingers roll it from there. */
+  baseRotation: number;
 };
 const finiteClamp = (value: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, Number.isFinite(value) ? value : lo));
 const copySite = (site: SkinSite): SkinSite => ({ ...site, p: site.p.clone(), n: site.n.clone(), uDir: site.uDir.clone(), vDir: site.vDir.clone() });
@@ -106,22 +114,59 @@ export class NeedleProcedure {
     for (const gesture of this.queue) if (gesture.kind === "insert" && gesture.id === id) gesture.presentation = { ...presentation };
   }
 
-  /** Catch insertion/removal transitions, including compound removal and field events. */
+  /**
+   * Catch the needles' transitions awaiting a hand (insertion, withdrawal, a change of depth), including compound
+   * removal and field events. A change of depth is made by a working gesture already waiting for that needle.
+   */
   sync(): void {
     const transitions = this.needles.transitions();
     if (transitions.length) this.stopPreview();
     for (const transition of transitions) {
       if (this.active?.id === transition.id && this.active.kind === transition.kind) continue;
+      if (transition.kind === "adjust") {
+        const active = this.active?.kind === "work" && this.active.id === transition.id && !this.active.depthDone;
+        if (active || this.queue.some((g) => g.id === transition.id && (g.kind === "work" || g.kind === "adjust"))) continue;
+      }
       if (!this.queue.some((g) => g.id === transition.id && g.kind === transition.kind)) {
         this.queue.push({ ...transition, ...(transition.kind === "insert" ? { presentation: this.insertion.get(transition.id) } : {}) });
       }
     }
   }
 
+  /** An older log's presentation-only manipulation (`adjust_needle.motion`). */
   work(id: string, technique: NeedleTechnique, motion?: NeedleMotionSettings): void {
+    this.enqueueWork({ id, kind: "work", technique, motion });
+  }
+
+  /**
+   * An executed `adjust_needle`: the pinch takes the handle, makes any change of depth on record, then works the
+   * needle with exactly the recorded motion (`windowSeconds`: how much of a long manipulation is shown, at its true
+   * rate, with whole cycles left out of its steady middle).
+   */
+  manipulate(id: string, motion: NeedleMotion, windowSeconds = 6): void {
+    if (motion.technique === "none") { this.sync(); return; }
+    this.enqueueWork({ id, kind: "work", technique: motion.technique, manipulation: { motion: { ...motion }, playback: needlePlayback(motion, windowSeconds) } });
+  }
+
+  /** The hand lets go of any needle it is working, and works no other (consent withdrawn, a faint, treatment stopped). */
+  stopWork(): void {
+    this.queue = this.queue.filter((g) => g.kind !== "work");
+    if (this.active?.kind === "work") {
+      this.needles.endManipulation(this.active.id);
+      this.needles.progressDepth(this.active.id, 1);
+      this.finish(this.active);
+      this.active = null;
+      this.publish({ ...IDLE, speed: this.speed });
+    }
+  }
+
+  private enqueueWork(gesture: NeedleGesture): void {
     this.stopPreview();
     this.sync();
-    this.queue.push({ id, kind: "work", technique, motion });
+    // the change of depth before it is made by this gesture's own pinch, not a separate reach
+    const waiting = this.queue.findIndex((g) => g.kind === "adjust" && g.id === gesture.id);
+    if (waiting >= 0) this.queue.splice(waiting, 1);
+    this.queue.push(gesture);
   }
 
   /** A performance from the engine's executed public record. */
@@ -206,11 +251,15 @@ export class NeedleProcedure {
     } else {
       const grip = this.needles.grip(next.id);
       if (!grip) return false;
+      // a change of depth already made (or none left): nothing for the hand to do
+      if (next.kind === "adjust" && this.needles.pendingDepth(next.id) === 0) return false;
       point = grip.point; axis = grip.axis;
       requested = next.presentation?.hand ?? "auto";
     }
     const side = requested !== "auto" ? requested : person.shoulderAt("left").distanceToSquared(point) < person.shoulderAt("right").distanceToSquared(point) ? "left" : "right";
-    this.active = { ...next, start: now, side, worked: false, finished: false, grip: point.clone(), axis: axis.clone(), elapsed: 0, lastNow: now, primeClock: next.kind === "performance" && next.preview };
+    const depthMs = next.kind === "adjust" || next.kind === "work" ? depthChangeMs(this.needles.pendingDepth(next.id)) : 0;
+    this.active = { ...next, start: now, side, worked: false, finished: false, grip: point.clone(), axis: axis.clone(), elapsed: 0, lastNow: now,
+      primeClock: next.kind === "performance" && next.preview, depthMs, depthDone: depthMs === 0, baseRotation: 0 };
     this.actor = person;
     this.hand?.setSide(side);
     this.supportHand?.setSide(side === "left" ? "right" : "left");
@@ -230,33 +279,61 @@ export class NeedleProcedure {
     const gesture = this.active;
     if (!gesture || !person) return;
     if (person.isMoving) {
-      if (gesture.kind !== "performance" && gesture.kind !== "work") this.needles.progress(gesture.id, gesture.kind, 1);
+      // a newer walk on record: the needle is left as the record has it
+      if (gesture.kind === "insert" || gesture.kind === "remove") this.needles.progress(gesture.id, gesture.kind, 1);
       this.finish(gesture);
       this.active = null;
       this.publish({ ...IDLE, speed: this.speed });
       return;
     }
-    if (gesture.kind === "performance") {
-      if (gesture.primeClock) gesture.primeClock = false;
-      else if (!this.paused) gesture.elapsed += Math.max(0, this.lastNow - gesture.lastNow) * this.speed;
-      gesture.lastNow = this.lastNow;
-      this.renderPerformance(gesture, person);
-    } else this.renderLegacy(gesture, person, this.lastNow);
+    // every gesture runs on its own clock: the transport's pause and speed hold the hand and the needle together
+    if (gesture.primeClock) gesture.primeClock = false;
+    else if (!this.paused) gesture.elapsed += Math.max(0, this.lastNow - gesture.lastNow) * this.speed;
+    gesture.lastNow = this.lastNow;
+    if (gesture.kind === "performance") this.renderPerformance(gesture, person);
+    else this.renderNeedle(gesture, person);
   }
 
-  private renderLegacy(gesture: ActiveGesture & LegacyGesture, person: Person, now: number): void {
-    const duration = resolveNeedleMotion(gesture.technique ?? "none", gesture.motion).durationMs;
-    const insertionMs = gesture.kind === "insert" && gesture.presentation?.durationMs !== undefined ? finiteClamp(gesture.presentation.durationMs, 400, 8000) : undefined;
-    const sample = sampleProcedure(gesture.kind, now - gesture.start, duration, insertionMs);
-    if (sample.operation > 0 && !gesture.worked) {
-      gesture.worked = true;
-      if (gesture.kind === "work") this.needles.work(gesture.id, gesture.technique ?? "none", gesture.start + sample.operationStartMs, gesture.motion);
-    }
-    if (gesture.kind !== "work" && gesture.worked && !gesture.finished) {
-      this.needles.progress(gesture.id, gesture.kind, Math.min(0.99999, sample.operation));
-      if (sample.operation === 1 && sample.grip < 0.01) {
-        this.needles.progress(gesture.id, gesture.kind, 1);
-        gesture.finished = true;
+  /** The pinch on a needle: reach, grip, the operation (made by the hand, frame by frame), release and retreat. */
+  private renderNeedle(gesture: ActiveGesture & NeedleGesture, person: Person): void {
+    const manipulation = gesture.manipulation;
+    const legacyMs = resolveNeedleMotion(gesture.technique ?? "none", gesture.motion).durationMs;
+    const workMs = gesture.kind === "work" ? gesture.depthMs + (manipulation ? manipulation.playback.playedSeconds * 1000 : legacyMs) : gesture.depthMs;
+    const operationMs = gesture.kind === "insert" ? (gesture.presentation?.durationMs !== undefined ? finiteClamp(gesture.presentation.durationMs, 400, 8000) : undefined)
+      : gesture.kind === "remove" ? undefined : workMs;
+    const sample = sampleProcedure(gesture.kind, gesture.elapsed, workMs, operationMs);
+    const into = finiteClamp(gesture.elapsed - sample.operationStartMs, 0, sample.durationMs - sample.operationStartMs);
+    let state: ReturnType<typeof sampleNeedleMotion> | null = null;
+    if (gesture.kind === "insert" || gesture.kind === "remove") {
+      if (sample.operation > 0) gesture.worked = true;
+      if (gesture.worked && !gesture.finished) {
+        this.needles.progress(gesture.id, gesture.kind, Math.min(0.99999, sample.operation));
+        if (sample.operation === 1 && sample.grip < 0.01) {
+          this.needles.progress(gesture.id, gesture.kind, 1);
+          gesture.finished = true;
+        }
+      }
+    } else {
+      // first the change of depth, made by the pinch at the pace of `depthChangeMs`
+      if (!gesture.depthDone && sample.operation > 0) {
+        const t = gesture.depthMs > 0 ? into / gesture.depthMs : 1;
+        this.needles.progressDepth(gesture.id, t >= 1 ? 1 : settle(t));
+        if (t >= 1) gesture.depthDone = true;
+      }
+      if (gesture.kind === "work" && gesture.depthDone && (into > gesture.depthMs || sample.complete)) {
+        const played = (into - gesture.depthMs) / 1000;
+        if (!gesture.worked) {
+          gesture.worked = true;
+          gesture.baseRotation = this.needles.grip(gesture.id)?.rotation ?? 0;
+          if (manipulation) this.needles.manipulate(gesture.id, manipulation.motion, manipulation.playback);
+          // (on the scene clock: when this frame's pinch began the work)
+          else this.needles.work(gesture.id, gesture.technique ?? "none", this.lastNow - (gesture.elapsed - sample.operationStartMs - gesture.depthMs) / this.speed, gesture.motion);
+        }
+        if (manipulation) {
+          const end = played >= manipulation.playback.playedSeconds;
+          this.needles.playManipulation(gesture.id, end ? Number.POSITIVE_INFINITY : played);
+          state = sampleNeedleMotion(manipulation.motion, end ? manipulation.motion.durationSeconds : manipulation.playback.at(played));
+        }
       }
     }
     const handle = this.needles.grip(gesture.id);
@@ -264,19 +341,27 @@ export class NeedleProcedure {
     person.faceToward?.(this.needles.siteOf(gesture.id)?.p ?? gesture.grip, sample.reach);
     this.placements = [];
     const hand = this.hand;
+    const radius = this.needles.handleRadius();
+    // the pads close on the handle itself, and ease off it only to re-grip during a one-way turn
+    const aperture = 2 * radius * 1000 + 0.5 * (state?.regrip ?? 0);
+    // what the fingers have rolled since they took hold: the needle's own turn, never the hand's
+    const rolled = state ? state.rolledRad : gesture.worked && handle && gesture.kind === "work" ? handle.rotation - gesture.baseRotation : 0;
+    const phase = state ? state.phase : sample.operating && gesture.kind === "work" ? ((into - gesture.depthMs) / Math.max(1, legacyMs) * (gesture.motion?.cycles ?? 3)) % 1 : 0;
     if (hand) {
-      const phase = sample.operating ? ((now - gesture.start - sample.operationStartMs) / duration * (gesture.motion?.cycles ?? 3)) % 1 : 0;
-      hand.pose({ pose: gesture.presentation?.grip === "three-finger" ? "tripod" : "pinch", grip: sample.grip,
-        apertureMm: Math.max(1.5, gesture.presentation?.gripApertureMm ?? 2), phase, rotationRad: handle?.rotation ?? 0 });
-      this.placeHand(hand, person, gesture.side, gesture.grip, gesture.axis, sample.reach, "pinch", (handle?.rotation ?? 0) * 0.22);
+      hand.pose({ pose: gesture.presentation?.grip === "three-finger" ? "tripod" : "pinch", grip: sample.grip, apertureMm: aperture, phase,
+        rotationRad: rolled, handleRadiusMm: radius * 1000 });
+      this.placeHand(hand, person, gesture.side, gesture.grip, gesture.axis, sample.reach, "pinch");
     } else this.group.visible = false;
     const support = gesture.presentation?.support ?? "none";
     const site = this.needles.siteOf(gesture.id);
-    this.placeSupport(person, gesture.side, site, support, sample.reach, sample.grip, phaseValue(now - gesture.start, duration), 0.5);
+    this.placeSupport(person, gesture.side, site, support, sample.reach, sample.grip, phaseValue(gesture.elapsed, workMs || 1000), 0.5);
     this.settleHands(person);
     if (gesture.kind === "insert" && !gesture.worked && hand?.root.visible) this.needles.carry(gesture.id, hand.contactAt("pinch"), gesture.axis);
     this.group.visible = !!this.hand?.root.visible || !!this.supportHand?.root.visible;
-    if (sample.complete) { this.finish(gesture); this.active = null; }
+    this.publish({ reachWarning: this.reachWarning, mode: "record", playing: !this.paused && !sample.complete, progress: finiteClamp(gesture.elapsed / sample.durationMs, 0, 1),
+      speed: this.speed, technique: gesture.kind === "work" ? gesture.technique ?? null : null, durationMs: sample.durationMs,
+      phase: needlePhase(gesture, sample, manipulation) });
+    if (sample.complete) { this.finish(gesture); this.active = null; this.publish({ ...IDLE, speed: this.speed }); }
   }
 
   private renderPerformance(gesture: ActiveGesture & PerformanceGesture, person: Person | null): void {
@@ -309,10 +394,12 @@ export class NeedleProcedure {
     const grip = envelope.grip * (elapsed === 0 ? 1 : sample.complete ? 1 : sample.grip);
     person.faceToward?.(input.site.p, envelope.reach);
     this.placements = [];
+    // a pinch on a needle closes on its handle; a free hand keeps the aperture asked for
+    const holding = !!handle && (poseSample.handPose === "pinch" || poseSample.handPose === "tripod");
     this.hand?.pose({ pose: poseSample.handPose,
-      grip, apertureMm: handle ? Math.max(1.5, motion.gripApertureMm) : motion.gripApertureMm, phase: (sample.phase.progress * motion.cycles) % 1,
-      rotationRad: sample.rotationRad, nailContact: sample.nailContact, intensity: motion.contactIntensity });
-    if (this.hand) this.placeHand(this.hand, person, gesture.side, contact, axis, envelope.reach, anchor, (handle?.rotation ?? 0) * 0.22, !handle);
+      grip, apertureMm: holding ? 2 * this.needles.handleRadius() * 1000 : motion.gripApertureMm, phase: (sample.phase.progress * motion.cycles) % 1,
+      rotationRad: sample.rotationRad, handleRadiusMm: this.needles.handleRadius() * 1000, nailContact: sample.nailContact, intensity: motion.contactIntensity });
+    if (this.hand) this.placeHand(this.hand, person, gesture.side, contact, axis, envelope.reach, anchor, !handle);
     this.placeSupport(person, gesture.side, input.site, motion.support, envelope.reach, envelope.grip * sample.supportContact, sample.phase.progress, motion.contactIntensity);
     this.settleHands(person);
     this.group.visible = !!this.hand?.root.visible || !!this.supportHand?.root.visible;
@@ -324,10 +411,14 @@ export class NeedleProcedure {
     else if (envelope.complete && gesture.preview) this.paused = true;
   }
 
-  private placeHand(hand: ArticulatedHand, person: Person, side: "left" | "right", contact: Vector3, axis: Vector3, reach: number, anchor: HandContact, roll = 0, surface = false): void {
+  /**
+   * Put a hand's contact on its target. The palm keeps its frame while the fingers turn a needle: a pinch rolls the
+   * handle with its pads (`ArticulatedHand.pose`), it does not swivel the wrist round the shaft.
+   */
+  private placeHand(hand: ArticulatedHand, person: Person, side: "left" | "right", contact: Vector3, axis: Vector3, reach: number, anchor: HandContact, surface = false): void {
     const contactLocal = hand.contact(anchor), wristLocal = hand.wrist();
     const orientation = surface ? surfaceHandOrientation(contactLocal, wristLocal, hand.contactNormal(anchor), contact, axis, person.shoulderAt(side))
-      : handOrientation(contact, axis, person.shoulderAt(side), roll);
+      : handOrientation(contact, axis, person.shoulderAt(side));
     const wristOffset = wristLocal.sub(contactLocal).applyQuaternion(orientation);
     const desiredWrist = contact.clone().add(wristOffset);
     person.reach(side, desiredWrist, reach, orientation);
@@ -363,11 +454,16 @@ export class NeedleProcedure {
     if (tangent.lengthSq() < 1e-10) tangent.copy(site.uDir);
     tangent.normalize();
     const contact = site.p.clone().addScaledVector(tangent, 0.035).addScaledVector(site.n, 0.002);
-    this.placeHand(hand, person, side, contact, site.n, reach, support === "press" ? "palm" : support === "pinch" ? "pinch" : "index", 0, true);
+    this.placeHand(hand, person, side, contact, site.n, reach, support === "press" ? "palm" : support === "pinch" ? "pinch" : "index", true);
   }
 
   private finish(gesture: ActiveGesture): void {
     if (gesture.kind === "performance" && gesture.input.needleId) this.needles.clearTechnique(gesture.input.needleId);
+    if (gesture.kind === "adjust" || gesture.kind === "work") {
+      // cut short (a newer walk, a reset): the needle is left as the record has it, every stroke made
+      this.needles.progressDepth(gesture.id, 1);
+      if (gesture.manipulation) this.needles.playManipulation(gesture.id, Number.POSITIVE_INFINITY);
+    }
     this.clearHands();
     this.insertion.delete(gesture.id);
   }
@@ -405,3 +501,24 @@ export class NeedleProcedure {
 }
 
 const phaseValue = (elapsed: number, duration: number) => duration > 0 ? (Math.max(0, elapsed) / duration) % 1 : 0;
+
+const TECHNIQUE_WORDS: Partial<Record<NeedleTechnique, string>> = {
+  "lift-thrust": "提插 Lift-thrust", lift: "提 Lift", thrust: "插 Thrust", rotate: "捻转 Rotate", twist: "捻转 Twist", bu: "补法 Bu", xie: "泻法 Xie",
+};
+
+/** What the hand is doing now, with the manipulation's parameters as recorded and how much of it is shown. */
+function needlePhase(gesture: ActiveGesture & NeedleGesture, sample: ReturnType<typeof sampleProcedure>, manipulation: NeedleGesture["manipulation"]): string {
+  if (gesture.elapsed < sample.operationStartMs) return "接近并持针 Approach and grip";
+  if (sample.complete) return "完成 Complete";
+  if (!sample.operating) return "松手并退回 Release and retreat";
+  if (gesture.kind === "insert") return "进针 Insertion";
+  if (gesture.kind === "remove") return "出针 Withdrawal";
+  if (!gesture.depthDone || gesture.kind === "adjust") return "调整深度 Changing depth";
+  if (!manipulation) return TECHNIQUE_WORDS[gesture.technique ?? "none"] ?? "行针 Manipulation";
+  const m = manipulation.motion, parts = [TECHNIQUE_WORDS[m.technique] ?? m.technique, `${m.frequencyHz} Hz`];
+  if (m.strokeMm > 0) parts.push(`幅度 stroke ${m.strokeMm} mm`);
+  if (m.rotationDeg > 0) parts.push(`${m.rotationDirection === "alternating" ? "±" : m.rotationDirection === "clockwise" ? "顺时针 cw " : "逆时针 ccw "}${m.rotationDeg}°`);
+  parts.push(`${m.durationSeconds} s`);
+  if (manipulation.playback.skippedCycles > 0) parts.push(`显示 showing ${manipulation.playback.playedSeconds.toFixed(1)} s, ${manipulation.playback.skippedCycles} 个周期略去 cycles left out`);
+  return parts.join(" · ");
+}

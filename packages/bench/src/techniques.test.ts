@@ -51,12 +51,18 @@ describe("explicit needle techniques", () => {
       expect(blocked.attempt.status, technique).toBe("blocked");
       expect(blocked.state.needles["pack-a.1"]!.response).toEqual(withdrawn.needles["pack-a.1"]!.response);
       const tooDeep = adjust(state, technique, { depthCm: 10 });
-      const legacy = adjust(state, "lift-thrust", { depthCm: 10 });
-      // This site stops at bone/shaft length rather than a critical structure: aliases must keep that check too.
-      expect(tooDeep.attempt.status, technique).toBe(legacy.attempt.status);
-      expect(tooDeep.state.needles["pack-a.1"]!.location).toEqual(legacy.state.needles["pack-a.1"]!.location);
-      const location = tooDeep.state.needles["pack-a.1"]!.location;
-      expect(location.kind === "patient" && location.depthCm).toBeLessThan(10);
+      // This site stops at bone/shaft length rather than a critical structure: every technique keeps that check. Its
+      // whole excursion is checked too: one that would thrust past where the path stops is refused (as lift-thrust
+      // is), one that does not is made where the path stops.
+      if (technique === "thrust" || technique === "bu" || technique === "xie") {
+        expect(tooDeep.attempt.status, technique).toBe("blocked");
+        expect(tooDeep.attempt.message, technique).toMatch(/past the end of the needle's path/);
+        expect(tooDeep.state.needles["pack-a.1"]!.location).toEqual(state.needles["pack-a.1"]!.location);
+      } else {
+        expect(tooDeep.attempt.status, technique).toBe("executed");
+        const location = tooDeep.state.needles["pack-a.1"]!.location;
+        expect(location.kind === "patient" && location.depthCm).toBeLessThan(10);
+      }
     }
   });
 

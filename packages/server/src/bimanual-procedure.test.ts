@@ -50,9 +50,12 @@ describe("articulated anatomical hand contacts", () => {
     expect(hand.contact("nail").distanceTo(nail)).toBeGreaterThan(0.002);
     expect(hand.gapMm()).toBeCloseTo(6, 1);
     expect(hand.contact("pinch").distanceTo(pinch)).toBeGreaterThan(0.0001);
+    // a turn of a held handle bends the distal joints, each its own amount
+    hand.pose({ pose: "pinch", grip: 1, phase: 0, rotationRad: 0.6, apertureMm: 1.4 });
     const ip = gltf.scene.getObjectByName("thumb_IP")!, pip = gltf.scene.getObjectByName("index_PIP")!, dip = gltf.scene.getObjectByName("index_DIP")!;
     expect(ip.quaternion.angleTo(new Quaternion())).toBeGreaterThan(0.001);
     expect(pip.quaternion.angleTo(dip.quaternion)).toBeGreaterThan(0.001);
+    hand.pose({ pose: "scrape", grip: 1, phase: 0.35, rotationRad: 0.6, apertureMm: 6, nailContact: 1 });
     const target = new Vector3(0.25, 0.88, -0.12);
     const q = handOrientation(target, site.n, new Vector3(0.5, 1.3, 0));
     hand.root.position.copy(target).sub(hand.contact("nail").applyQuaternion(q));
@@ -70,8 +73,42 @@ describe("articulated anatomical hand contacts", () => {
       hand.setSide(side);
       for (const gap of [0, 2, 6, 12]) {
         hand.pose({ pose: "pinch", grip: 1, phase: 0.35, rotationRad: 0.65, apertureMm: gap });
-        expect(hand.gapMm(), `${side} ${gap} mm`).toBeCloseTo(gap, 1);
+        // a pinch closed on the handle (0.7 mm radius) rolls it: its pads slide 2rθ past each other, the clearance kept
+        const rolling = Math.abs(gap - 1.4) <= 1 ? 2 * 0.7 * 0.65 : 0;
+        expect(hand.gapMm(), `${side} ${gap} mm`).toBeCloseTo(Math.hypot(gap, rolling), 1);
         for (const [name, position] of translations) expect(gltf.scene.getObjectByName(name)!.position.equals(position)).toBe(true);
+      }
+    }
+    hand.dispose();
+  });
+
+  it("rolls a held handle without slipping: each pad moves the handle's radius times the turn, round the shaft", async () => {
+    const gltf = await new GLTFLoader().parseAsync(Uint8Array.from(asset).buffer, "");
+    const hand = new ArticulatedHand(gltf.scene, gltf.animations, "#cba88a");
+    const axis = new Vector3(0, 1, 0), radius = 0.7;
+    const pads = () => { const index = hand.contact("index"); return { index, thumb: hand.contact("pinch").multiplyScalar(2).sub(index) }; };
+    for (const side of ["left", "right"] as const) {
+      hand.setSide(side);
+      hand.pose({ pose: "pinch", grip: 1, phase: 0, apertureMm: 2 * radius });
+      const before = pads(), centre = before.index.clone().add(before.thumb).multiplyScalar(0.5);
+      for (const turn of [0.5, -0.9]) {
+        hand.pose({ pose: "pinch", grip: 1, phase: 0, apertureMm: 2 * radius, rotationRad: turn, handleRadiusMm: radius });
+        const after = pads(), middle = after.index.clone().add(after.thumb).multiplyScalar(0.5);
+        // the pinch's midpoint, where the hand is placed on the handle's axis, stays put
+        expect(middle.distanceTo(centre) * 1000, `${side} ${turn}`).toBeLessThan(0.02);
+        const across = before.thumb.clone().sub(before.index).normalize();
+        // the pads still press on opposite sides of the handle: their clearance across it is its diameter
+        expect(after.thumb.clone().sub(after.index).dot(across) * 1000, `${side} ${turn}`).toBeCloseTo(2 * radius, 1);
+        for (const pad of ["thumb", "index"] as const) {
+          const out = before[pad].clone().sub(centre);
+          out.addScaledVector(axis, -out.dot(axis));
+          // right-handed about the outward shaft: the surface under each pad moves along axis × outward, by r·θ
+          const along = new Vector3().crossVectors(axis, out).normalize();
+          const moved = after[pad].clone().sub(before[pad]);
+          expect(moved.dot(along) * 1000, `${side} ${pad} ${turn}`).toBeCloseTo(radius * turn, 2);
+          // and nowhere else: not along the shaft
+          expect(Math.abs(moved.dot(axis)) * 1000, `${side} ${pad} ${turn}`).toBeLessThan(0.01);
+        }
       }
     }
     hand.dispose();

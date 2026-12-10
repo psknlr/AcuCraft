@@ -1,16 +1,15 @@
-import { buildClinic } from "./clinic.js";
-import { Raycaster, Vector2, Vector3 } from "three";
+import { Plane, Raycaster, Vector2, Vector3 } from "three";
 import { Director, type Shot } from "./director.js";
 import { Engine } from "./engine.js";
 import { Hud } from "./hud.js";
 import { NeedleLayer, type NeedleSpec } from "./needles.js";
 import { Person, patientAppearance, patientPlacement, practitionerAppearance, practitionerPlacement, type Placement, type SetName } from "./cast.js";
-import { CONSULT, TREATMENT, type ModelRef } from "./set.js";
+import { buildSets, CONSULT, TREATMENT, type ModelRef } from "./set.js";
 import { SiteFinder, siteOfInsertion, type SkinSite } from "./sites.js";
 import { refineSkin } from "./skin.js";
 import { floorFrame, fromStageFloor, patientEscortArrival, patientRoomView, practitionerFloorPlacement, toStageFloor } from "./navigation.js";
 import { NeedleProcedure } from "./procedure.js";
-import { PerformTechniqueSchema, manipulationTechnique, type NeedleTechnique, type NeedleMotionSettings } from "@acucraft/core";
+import { ActionSchema, ESCORT_M_PER_MIN, PerformTechniqueSchema, WALK_M_PER_MIN, manipulationTechnique, needleMotion } from "@acucraft/core";
 import type { TechniquePlayback, TechniquePreview } from "../manipulation.js";
 import { previewSite } from "./performance-target.js";
 import type { AgentView, CameraMode, ChartSite, Quality, StageInfo, StageState, TimelineEntry } from "./types.js";
@@ -134,14 +133,23 @@ export async function mountStage(host: HTMLElement, info: StageInfoWithModels, o
   hud.setQuality(engine.currentQuality, (options.quality ?? "auto") === "auto");
 
   const modelUrl = options.modelUrl ?? ((file: string) => `/app/models/${file.split("/").pop()}`);
-  const sets = buildClinic(info, modelUrl);
+  const sets = buildSets(info.models, modelUrl);
   engine.scene.add(sets.root, needles.group);
 
   let patient: Person | null = null;
   let practitioner: Person | null = null;
   const colleagues = new Map<string, Person>();
+  const colleagueWalks = new Map<string, string>();
   let finder: SiteFinder | null = null;
   let placed = "";
+  let patientAtKey = "";
+  let patientWalkedAttempt = -1;
+  let patientArrival: (() => void) | null = null;
+  let staffKey = "";
+  let staffAtKey = "";
+  let walkedAttempt = -1;
+  const seenPerformances = new Set<string>();
+  let previewSequence = 0;
   let set: SetName = "consult";
   let state: StageState | null = null;
   let seenEntries = 0;
@@ -152,7 +160,20 @@ export async function mountStage(host: HTMLElement, info: StageInfoWithModels, o
   const subtitles: { who: string; text: string; patient: boolean }[] = [];
   let speakingUntil = 0;
 
-  const setCentre = () => state ? new Vector3(state.view.space.patient.x, 0, state.view.space.patient.z) : new Vector3();
+  const procedure = new NeedleProcedure(needles, () => practitioner, (id) => {
+    const site = needles.siteOf(id);
+    if (site) director.cut({ ...director.closeOn(site.p, site.n, 0.46), hold: 4000 }, 650);
+  });
+  procedure.onPlayback = (playback) => {
+    hud.performance(playback);
+    options.onPlayback?.(playback);
+  };
+  engine.scene.add(procedure.group);
+  void procedure.load(modelUrl("acu-practitioner-hand.glb"), String(info.practitioner.appearance.skin ?? "#cba88a")).catch(() => {
+    // Needles and arm reach remain available if the optional detail asset cannot load.
+  });
+
+  const setCentre = () => (set === "treatment" ? new Vector3(TREATMENT.couch.x, 0, TREATMENT.couch.z) : new Vector3(CONSULT.desk.x, 0, CONSULT.desk.z));
   function roomShot(): Shot {
     const c = setCentre();
     return set === "treatment"
@@ -238,25 +259,48 @@ export async function mountStage(host: HTMLElement, info: StageInfoWithModels, o
     const patientView = patientRoomView(view);
     const frame = floorFrame(patientView);
     const placement: Placement = patientPlacement(view.patient.position, view.patient.location, info.patient.heightCm, info.patient.seed);
-    const support = view.space.fixtures.find(f => f.id === view.space.patient.on);
-    if (support && placement.position !== "standing") {
-      const couch = placement.set === "treatment" ? TREATMENT.couch : CONSULT.patientChair;
-      const lying = ["prone", "lying", "lateral"].includes(placement.options.posture);
-      const dz = lying ? placement.at.z - couch.z : 0;
-      const angle = support.rot * Math.PI / 180;
-      placement.at = { x: support.x + dz * Math.sin(angle), y: 0, z: support.z + dz * Math.cos(angle), rot: support.rot };
-    } else placement.at = { x: view.space.patient.x, y: 0, z: view.space.patient.z, rot: 180 + view.space.patient.yaw * 180 / Math.PI };
-    const key = placement.set + "|" + placement.position + "|" + view.space.patient.on;
-    if (key === placed && patient) { patient.moveTo(placement.at, view.space.walks.filter(w => w.actor === view.space.patient.id).at(-1), animate); return false; }
+    if (view.patient.position === "standing") Object.assign(placement.at, toStageFloor(patientView, view.space.patient));
+    const key = `${placement.set}|${placement.position}|${frame.origin.x}|${frame.origin.z}|${frame.rotation}`;
+    const atKey = `${placement.at.x}|${placement.at.z}|${placement.at.rot}`;
+    const walk = view.space.lastWalk;
+    const arrival = animate && walk?.attempt !== patientWalkedAttempt ? patientEscortArrival(view) : [];
+    patientWalkedAttempt = walk?.attempt ?? -1;
+    if (key === placed && patient && arrival.length < 2) {
+      if (placement.position === "standing" && atKey !== patientAtKey) {
+        patient.moveTo(placement.at, undefined, animate);
+        engine.invalidate(45);
+      }
+      patientAtKey = atKey;
+      return false;
+    }
     placed = key;
     patientAtKey = atKey;
     patientArrival = null;
     procedure.reset();
     patient?.dispose();
-    patient = new Person(patientAppearance(info), placement);
-    engine.scene.add(patient.holder);
-    patient.moveTo(placement.at, view.space.walks.filter(w => w.actor === view.space.patient.id).at(-1), animate && state?.timeline.at(-1)?.tool === "move");
-    finder = new SiteFinder(patient.rig);
+    const install = (next: Placement) => {
+      patient = new Person(patientAppearance(info), next);
+      engine.scene.add(patient.holder);
+      finder = new SiteFinder(patient.rig);
+      engine.invalidate(45);
+    };
+    if (arrival.length >= 2 && !view.needling.some((n) => n.inPlace)) {
+      // The route belongs to the escorting actor. Draw the shared arrival route, then the recorded seated pose.
+      const first = arrival[0]!, end = arrival[arrival.length - 1]!;
+      const standing = patientPlacement("standing", view.patient.location, info.patient.heightCm, info.patient.seed);
+      standing.at = { ...standing.at, ...first };
+      install(standing);
+      patient!.moveTo({ ...standing.at, ...end }, arrival, true, ESCORT_M_PER_MIN / 60);
+      patientArrival = () => {
+        patientArrival = null;
+        if (placement.position !== "standing") hud.dip();
+        patient?.dispose();
+        install(placement);
+      };
+    } else {
+      if (animate) hud.dip();
+      install(placement);
+    }
     needles.clear();
     seenRecorded = new Map();
     if (set !== placement.set) {
@@ -269,21 +313,77 @@ export async function mountStage(host: HTMLElement, info: StageInfoWithModels, o
 
   /** The practitioner, beside the couch on the side being worked (or at the desk). */
   function castPractitioner(view: AgentView, animate: boolean): void {
-    const placement = practitionerPlacement(set, 1, 0, info.practitioner.seed);
-    placement.position = "standing";
-    placement.options = { ...placement.options, posture: "standing" };
-    placement.at = { x: view.space.you.x, y: 0, z: view.space.you.z, rot: 180 + view.space.you.yaw * 180 / Math.PI };
-    if (!practitioner) { practitioner = new Person(practitionerAppearance(info), placement); engine.scene.add(practitioner.holder); }
-    practitioner.moveTo(placement.at, view.space.walks.filter(w => w.actor === view.you.id).at(-1), animate);
-    practitioner.lookAt(patient?.headAt() ?? new Vector3());
-    for (const member of view.space.team) {
+    const placement = practitionerFloorPlacement(view, info.practitioner.seed);
+    placement.options.wear = practitionerPlacement("treatment", 1, 0, info.practitioner.seed).options.wear;
+    const frame = floorFrame(view);
+    const key = `${placement.set}|${frame.origin.x}|${frame.origin.z}|${frame.rotation}`;
+    const atKey = `${placement.at.x}|${placement.at.z}|${placement.at.rot}`;
+    if (key !== staffKey || !practitioner) {
+      procedure.reset();
+      staffKey = key;
+      practitioner?.dispose();
+      practitioner = new Person(practitionerAppearance(info), placement);
+      engine.scene.add(practitioner.holder);
+    } else if (atKey !== staffAtKey) {
+      const walk = view.space.lastWalk;
+      const path = walk && walk.attempt !== walkedAttempt ? walk.path.map((p) => toStageFloor(view, p)) : undefined;
+      practitioner.moveTo(placement.at, path, animate, (walk?.withPatient ? ESCORT_M_PER_MIN : WALK_M_PER_MIN) / 60);
+    }
+    staffAtKey = atKey;
+    walkedAttempt = view.space.lastWalk?.attempt ?? -1;
+    if (set !== placement.set) {
+      set = placement.set;
+      const c = setCentre();
+      engine.lightSet(c.x, c.z);
+      if (animate) director.cut(roomShot(), 1100);
+    }
+    const here = /consult|treat|couch|bay/.test(view.space.you.room);
+    practitioner.holder.visible = here;
+    // between actions the practitioner keeps an eye on the patient
+    practitioner.lookAt(patient && here && view.space.patient.room === view.space.you.room ? patient.headAt() : null);
+    castColleagues(view, animate);
+  }
+
+  /**
+   * An executed `adjust_needle`, as the hand makes it: the engine's own physical manipulation (its stroke, turn,
+   * frequency and duration, with its defaults), or an older log's presentation-only `motion`.
+   */
+  function workNeedle(id: string, input: Record<string, unknown>): void {
+    const parsed = ActionSchema.safeParse({ ...input, type: "adjust_needle" });
+    if (!parsed.success || parsed.data.type !== "adjust_needle") { procedure.sync(); return; }
+    const a = parsed.data;
+    const physical = [a.strokeMm, a.rotationDeg, a.rotationDirection, a.frequencyHz, a.durationSeconds].some((v) => v !== undefined);
+    if (a.motion && !physical) procedure.work(id, a.technique, a.motion);
+    else procedure.manipulate(id, needleMotion(a, a.depthCm ?? 0));
+  }
+
+  /** The rest of the team (the clinic assistant), where the record has them, when they are in the room drawn. */
+  function castColleagues(view: AgentView, animate: boolean): void {
+    const present = new Set<string>();
+    for (const member of view.space.team ?? []) {
+      if (member.room !== view.space.you.room) continue;
+      present.add(member.id);
+      const floor = toStageFloor(view, member);
+      const frame = floorFrame(view);
+      const at = { x: floor.x, y: 0, z: floor.z, rot: 180 + (member.yaw - frame.rotation) * 180 / Math.PI };
       let person = colleagues.get(member.id);
-      const at = { x: member.x, y: 0, z: member.z, rot: 180 + member.yaw * 180 / Math.PI };
       if (!person) {
+        const placement = practitionerPlacement("treatment", 1, 0, member.id);
         person = new Person({ ...practitionerAppearance(info), shirt: "#81a9ad" }, { ...placement, at, options: { ...placement.options, seed: member.id } });
-        colleagues.set(member.id, person); engine.scene.add(person.holder);
+        colleagues.set(member.id, person);
+        engine.scene.add(person.holder);
+        continue;
       }
-      person.moveTo(at, view.space.walks.filter(w => w.actor === member.id).at(-1), animate);
+      const walk = view.space.walks.filter((w) => w.actor === member.id).at(-1);
+      const key = walk ? `${walk.attempt}` : "";
+      const path = animate && walk && colleagueWalks.get(member.id) !== key ? walk.path.map((p) => toStageFloor(view, p)) : undefined;
+      colleagueWalks.set(member.id, key);
+      person.moveTo(at, path, animate, (walk?.withPatient ? ESCORT_M_PER_MIN : WALK_M_PER_MIN) / 60);
+    }
+    for (const [id, person] of colleagues) if (!present.has(id)) {
+      person.dispose();
+      colleagues.delete(id);
+      colleagueWalks.delete(id);
     }
   }
 
@@ -300,7 +400,7 @@ export async function mountStage(host: HTMLElement, info: StageInfoWithModels, o
       const g = n.geometry;
       const site = finder ? finder.find(g) : null;
       if (!site) continue;
-      specs.push({ id: n.needle, target: n.target, site, angleDeg: g.angleDeg, azimuthDeg: g.azimuthDeg, depthCm: g.depthCm, length: g.lengthMm / 1000, diameterMm: g.diameterMm });
+      specs.push({ id: n.needle, target: plans.get(n.needle)?.target || n.target, site, angleDeg: g.angleDeg, azimuthDeg: g.azimuthDeg, depthCm: g.depthCm, length: g.lengthMm / 1000, diameterMm: g.diameterMm });
     }
     needles.sync(specs, performance.now(), animate && !moved);
     const marks: { id: string; site: SkinSite; stale: boolean }[] = [];
@@ -323,7 +423,18 @@ export async function mountStage(host: HTMLElement, info: StageInfoWithModels, o
         lastNeedle = id;
         focus = needles.siteOf(id) ?? focus;
       }
-      if (e.tool === "adjust_needle" && id && (e.status === "executed" || e.status === "partial")) needles.work(id, e.input, performance.now());
+      if (e.tool === "adjust_needle" && id && (e.status === "executed" || e.status === "partial")) workNeedle(id, e.input);
+      if (e.tool === "perform_technique" && e.status === "executed") {
+        const performance = view.performances?.find((p) => p.requestId === e.requestId);
+        if (performance && !seenPerformances.has(performance.id)) {
+          seenPerformances.add(performance.id);
+          const site = performance.patientPosition === view.patient.position && performance.visit === view.setting.visit && performance.actor === view.you.id ? finder?.find(performance.site) : null;
+          if (site) {
+            procedure.perform({ id: performance.id, technique: performance.technique, needleId: performance.needleId ?? undefined, site, motion: performance.motion });
+            focus = site;
+          }
+        }
+      }
       if (e.tool === "mark_point" && (e.status === "executed" || e.status === "partial")) {
         const last = view.localisation.marks[view.localisation.marks.length - 1];
         const site = last && finder ? finder.find({ region: last.region, side: last.side, u: last.u, v: last.v }) : null;
@@ -339,7 +450,10 @@ export async function mountStage(host: HTMLElement, info: StageInfoWithModels, o
       if (animate && was !== undefined && n.recorded === "deqi" && was !== "deqi") needles.respond(n.needle, performance.now());
       seenRecorded.set(n.needle, n.recorded);
     }
-    if (view.patient.consent === "withdrawn" || /faint|clammy|grey/.test(view.patient.appearance) || view.documentation.stopped || next.closed) needles.stopWork();
+    if (view.patient.consent === "withdrawn" || /faint|clammy|grey/.test(view.patient.appearance) || view.documentation.stopped || next.closed) {
+      procedure.stopWork();
+      needles.stopWork();
+    }
     // the lines said since: the patient's (and others') words
     const lines = view.conversation;
     if (animate && lines.length > seenLines) {
@@ -348,7 +462,7 @@ export async function mountStage(host: HTMLElement, info: StageInfoWithModels, o
     seenLines = lines.length;
     for (const performance of view.performances ?? []) seenPerformances.add(performance.id);
 
-    castPractitioner(view, animate);
+    procedure.sync();
     if (moved && animate) director.cut(patientShot(), 1500);
     else if (focus && animate) director.cut(director.closeOn(focus.p, focus.n), 1200);
     hud.status({
@@ -386,8 +500,10 @@ export async function mountStage(host: HTMLElement, info: StageInfoWithModels, o
   engine.start((dt, now) => {
     nextSubtitle(now);
     patient?.tick(now, dt);
-    practitioner?.tick(now, dt);
+    if (patient?.isMoving) engine.invalidate(2);
+    else patientArrival?.();
     for (const person of colleagues.values()) person.tick(now, dt);
+    if ([...colleagues.values()].some((person) => person.isMoving)) engine.invalidate(2);
     needles.tick(dt, now);
     procedure.tick(now);
     practitioner?.tick(now, dt);
@@ -445,6 +561,7 @@ export async function mountStage(host: HTMLElement, info: StageInfoWithModels, o
       patient?.dispose();
       practitioner?.dispose();
       for (const person of colleagues.values()) person.dispose();
+      procedure.dispose();
       hud.root.remove();
     },
   };

@@ -3,7 +3,7 @@ import {
   MANIPULATION_TECHNIQUE_IDS, ManipulationMotionSettingsSchema, PerformTechniqueSchema,
   type ManipulationMotionSettings,
 } from "../schema/manipulation.js";
-import { MANIPULATION_TECHNIQUES, manipulationCatalogueComplete, manipulationTechnique, resolveManipulationMotion, sampleTechnique } from "./performance.js";
+import { FLICK_VIBRATION, MANIPULATION_TECHNIQUES, flickRing, manipulationCatalogueComplete, manipulationTechnique, resolveManipulationMotion, sampleTechnique } from "./performance.js";
 
 const length = (p: { u: number; v: number }) => Math.hypot(p.u, p.v);
 
@@ -154,5 +154,25 @@ describe("presentation motion primitives", () => {
     }
     expect(JSON.stringify(MANIPULATION_TECHNIQUES)).toBe(before);
     expect(sampleTechnique("sou", 723)).toEqual(sampleTechnique("sou", 723));
+  });
+});
+
+describe("a flicked needle", () => {
+  it("rings at its own bending frequency after the nail lets go, decaying, its largest swing the one asked for", () => {
+    // one flick, slowed to a second so the whole ring fits inside it
+    const settings = { durationMs: 1000, cycles: 1, lateralMm: 1.2 };
+    const release = 280;
+    const swing = (ms: number) => sampleTechnique("tan", ms, settings).lateralMm.u;
+    expect(swing(release - 20)).toBe(0);
+    const samples = Array.from({ length: 500 }, (_, i) => release + 1 + i);
+    const crossings = samples.filter((ms) => Math.sign(swing(ms)) !== Math.sign(swing(ms + 1)) && swing(ms) !== 0).length;
+    // two crossings a cycle, over the 0.5 s sampled: the damped frequency, about 18 Hz
+    expect(crossings / 2 / 0.5).toBeCloseTo(FLICK_VIBRATION.hz * Math.sqrt(1 - FLICK_VIBRATION.damping ** 2), -1);
+    const peak = Math.max(...samples.map((ms) => Math.abs(swing(ms))));
+    expect(peak).toBeLessThanOrEqual(1.2 + 1e-9);
+    expect(peak).toBeGreaterThan(1.1);
+    // the tissue damps it: under a twentieth of a millimetre left 0.4 s after release
+    expect(Math.abs(swing(release + 400))).toBeLessThan(0.05);
+    expect(flickRing(0)).toBe(0);
   });
 });

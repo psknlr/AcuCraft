@@ -30,8 +30,8 @@ on the handle. `pinch` is an empty at the origin and `wrist` is an empty at
 
 The neutral pose is a thumb/index precision pinch. The fingertip centers are
 `thumb_tip = [0, 0, -0.006]` and `index_tip = [0, 0, 0.006]`, with their facing
-pads leaving approximately 2 mm for the deliberately enlarged visualization of a
-needle. `thumb_contact` and `index_contact` mark the gap at Z ±0.001 m. Each
+pads leaving approximately 2 mm between them. The renderer closes them on the real
+handle it holds (see below). `thumb_contact` and `index_contact` mark the gap at Z ±0.001 m. Each
 finger has three nested rotation nodes:
 
 | Digit | Nodes, from palm toward fingertip |
@@ -88,10 +88,27 @@ For precision grips, `gripApertureMm` is a geometric target for the separation o
 the moving thumb and index pad anchors. A bounded rotational solve adjusts the
 thumb CMC and index MCP controls; it does not scale the hand, translate a finger,
 or change a phalanx length. Scene-graph tests cover 0, 2, 6 and 12 mm for both
-mirrored hands. When a needle is held, a minimum 1.5 mm visual clearance accommodates
-the enlarged handle; zero means closed contact rather than interpenetration.
-The pinch midpoint remains attached to the handle after each joint adjustment.
-Aperture is a grip control, not a measure of palmar contact or grip force.
+mirrored hands. When a needle is held, the handle itself sets the aperture. Needles are
+drawn at their true gauge, and the pads close on the handle's real diameter: 1.4 mm
+across a coiled handle of 0.7 mm radius. During a one-way turn the pads ease off by up
+to 0.5 mm while they return to re-grip. Zero means closed contact rather than
+interpenetration. The pinch midpoint remains attached to the handle after each joint
+adjustment. Aperture is a grip control, not a measure of palmar contact or grip force.
+
+The fingers turn a held needle the way a pinch turns a real handle: by rolling it
+without slipping. Each pad moves along the handle's surface by the handle's radius
+times the angle turned (r·θ), the thumb one way and the index the other, so the
+handle's axis stays between them. The hand and the wrist do not turn. Each digit
+makes its slide by flexing its three joints together: thumb CMC, MCP and IP; index
+MCP, PIP and DIP. A damped least-squares solve over their flexion axes finds the
+bend, after the aperture has been set. The hand rolls the handle only while the pads
+are closed on it, within 1 mm of its diameter. Because the pads slide past each other,
+the distance between their anchors grows as √(gap² + (2rθ)²), while the clearance
+across the handle stays the same. In an alternating turn the pads follow the needle.
+In a one-way turn they roll with each stroke and roll back while eased off, and the
+needle keeps its angle ([TECHNIQUES.md](TECHNIQUES.md)). Scene-graph tests check the
+roll for both mirrored hands: the pinch midpoint stays within 0.02 mm of the handle's
+axis, the clearance across it stays 1.4 mm, and each pad moves r·θ.
 
 For scraping and flicking, the moving index nail contact is aligned to the actual
 external handle. Supporting-hand stabilization, stretching, pinching and pressing
@@ -116,7 +133,9 @@ feet remain fixed. An unreachable target hides the affected detail hand and emit
 a playback message asking the operator to move closer, rather than drawing a hand
 separated from its sleeve.
 
-Catalogue performances support local pause and speed control. A labelled local
+Catalogue performances support local pause and speed control. So does recorded
+needle work (a depth change and an `adjust_needle` manipulation): the hand and the
+needle run on the same clock, so pausing holds both. A labelled local
 preview also supports deterministic seeking; recorded actions cannot be sought
 backwards or replaced by a draft preview. Preview is refused while accepted
 actions are queued or playing. Stopping it restores the needle's recorded visual

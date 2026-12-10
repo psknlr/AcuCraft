@@ -172,17 +172,27 @@ The view draws the encounter as the record has it, in step with it:
   the desk, standing, or on the couch on their back, face down or on one side, bare under towels; the practitioner
   in a white coat, at the actor's actual floor position. Click-to-walk, the focused map's arrow/WASD controls, and
   Shift-click on the 3D floor all submit the same `move` tool; the practitioner follows the world's planned
-  corners with continuous gait and turning. Pose changes use the existing patient positioning tool. They breathe and blink; the
+  corners with continuous gait and turning, at the engine's walking pace (1.2 m/s, or 0.8 m/s while escorting a
+  patient), so a walk takes as long on screen as it costs on the record's clock. Pose changes use the existing patient positioning tool. They breathe and blink; the
   patient's lips move while they speak; a patient who feels faint is drawn pale and clammy.
 - **The practitioner's marks and the needles** are placed on the skin from the record: a mark at its chart
-  coordinates, a needle at its mark (or at the place given with it) at the recorded angle, direction and depth,
-  of each needle's own pack length, with a steel shaft and spiral handle. The geometry uses executed depth,
-  including a shorter partial insertion. An articulated Blender hand approaches and pinches its handle, guided
-  by a length-preserving arm solve and bounded torso lean. Its fingers carry the needle in, track the full
-  insertion or manipulation, open, and retreat; withdrawal keeps the shaft's full size. Needle movements queue
-  when actions arrive quickly, and an old record opens directly at its retained state. `lift`, `thrust`,
-  `lift-thrust`, `twist`, `rotate`, `bu` and `xie` use bounded, deterministic profiles; outward strokes never
-  deepen the engine-approved insertion ([TECHNIQUES.md](TECHNIQUES.md), [HANDS.md](HANDS.md)). A recorded deqi glows once
+  coordinates, a needle at its mark (or at the place given with it) at the recorded angle, direction and depth.
+  Each needle is drawn at true size, with its own pack length and gauge: a steel shaft of its recorded diameter
+  (0.25 mm by default) tapering to its point, and a coiled handle 25 mm long and 1.4 mm across. The geometry uses
+  the executed depth, including a shorter partial insertion. An articulated Blender hand approaches and pinches
+  the handle, guided by a length-preserving arm solve and bounded torso lean.
+- **A needle moves only while it is held.** The fingers carry it in, change its depth at 1 cm/s, work it, open
+  and retreat; withdrawal keeps the shaft's full size. An `adjust_needle` with physical parameters is drawn
+  exactly as recorded: its stroke, its turn, its frequency and its duration
+  ([TECHNIQUES.md](TECHNIQUES.md)). A manipulation longer than 6 s is shown at its true rate and amplitude, with
+  whole cycles left out of its steady middle, where the cut is seamless. A one-way turn ratchets the needle round,
+  and the needle keeps the angle it reached. The pads roll the handle without slipping, and the wrist does not
+  turn ([HANDS.md](HANDS.md)). The caption names what the hand is doing, with the recorded parameters, for
+  example `提插 Lift-thrust · 1 Hz · 幅度 stroke 3 mm · 30 s · 显示 showing 6.0 s, 24 个周期略去 cycles left out`.
+  Pause and speed hold the hand and the needle together. Needle movements queue when actions arrive quickly, and
+  an old record opens directly at its retained state. Older actions that carry only presentation settings, and
+  catalogue performances, use their bounded deterministic profiles; their outward strokes never deepen the
+  engine-approved insertion. A flicked needle rings at the frequency of its shaft. A recorded deqi glows once
   round it. Each needle carries its label; picking one in the view highlights its row in the record.
 - **From chart to skin** (`web/stage/sites.ts`): each regional chart's origin is found on the figure by
   proportional measurement, as `tools/figure-fit.mts` does for the needling stations — the lower border of L4 13 cm
@@ -218,6 +228,7 @@ The view draws the encounter as the record has it, in step with it:
 | records kept, restored by replay, imported from a log | done |
 | the 3D view: the clinic's models, the people as the 3D world draws them, marks and needles on the skin, the directed camera | done; the chart-to-figure placement is schematic (§4) |
 | 36-entry manipulation catalogue, operator/LLM parameters, bimanual and finger-contact animation, local preview | done; authored illustrative choreography, external shaft deflection only ([TECHNIQUES.md](TECHNIQUES.md)) |
+| `adjust_needle` drawn as recorded: stroke, turn, frequency and duration; needles at true gauge; fingers rolling the handle | done; a kinematic drawing, with no tissue deformation or force ([TECHNIQUES.md](TECHNIQUES.md), [HANDS.md](HANDS.md)) |
 | several operators at once | done (each tab is attributed by its name); no accounts, no roles per operator |
 | a patient voiced by a language model; Mandarin | not yet (the patient answers from the case's authored facts; English) |
 

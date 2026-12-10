@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { clinicWorld, LOG_SCHEMA_ID, type ActionInput, type AgentView, type AttemptRecord, type EncounterLog, type Mode } from "@acucraft/core";
+import { LOG_SCHEMA_ID, type ActionInput, type AgentView, type AttemptRecord, type EncounterLog, type Mode } from "@acucraft/core";
 import { EncounterSession, openingText, outcomeOf, toolsFor, type ToolContext, type ToolDefinition } from "@acucraft/agent";
 import { CLINICALCRAFT_REV, encounterHtml, evaluateEncounter, requireScenario, type ContentPack, type EncounterReport } from "@acucraft/bench";
 import { familiesOf, reportOutput, startChoice, type ClientRef, type EncounterStore, type StoreResult } from "@acucraft/mcp";
@@ -97,7 +97,6 @@ export type HubEvent =
 
 /** What the 3D view draws of the people of an encounter beyond its view (`RecordHub.stage`). */
 export interface StageInfo {
-  layout: { rooms: AgentView["space"]["rooms"]; colliders: { id: string; kind: string; minX: number; maxX: number; minY: number; maxY: number; minZ: number; maxZ: number; passable: boolean }[]; placements: { id: string; type: string; x: number; y: number; z: number; rot: number }[] };
   /** The clinic's equipment models by type: the set of the 3D view is built from these. */
   models: Record<string, { file: string; offset: [number, number, number]; scale: number }>;
   patient: { appearance: Record<string, unknown>; heightCm: number | null; seed: string };
@@ -267,7 +266,6 @@ export class RecordHub {
     const p = live.session.scenario.case.patient as { heightCm?: number; sex?: string; appearance?: Record<string, unknown> };
     const presentation = p.sex === "female" ? "feminine" : p.sex === "male" ? "masculine" : "neutral";
     return {
-      layout: { rooms: this.viewOf(live).space.rooms, colliders: clinicWorld(live.session.scenario).collision.colliders.map(c => ({ id: c.id, kind: c.kind, minX: c.minX, maxX: c.maxX, minY: c.minY, maxY: c.maxY, minZ: c.minZ, maxZ: c.maxZ, passable: c.passable })), placements: clinicWorld(live.session.scenario).facility.placements.map(p => ({ id: p.id, type: p.type, x: p.x, z: p.z, y: 0, rot: p.rot ?? 0 })) },
       models: this.models(),
       patient: { appearance: { presentation, ...(p.appearance ?? {}) }, heightCm: typeof p.heightCm === "number" ? p.heightCm : null, seed: `patient:${live.session.scenario.id}` },
       practitioner: { appearance: { skin: "#d9b48f", hair: "#24201d", hairStyle: "short", shirt: "#dfe7ea", pants: "#2f3a45", build: "average", presentation: "neutral" }, seed: `practitioner:${live.id}` },
@@ -491,7 +489,7 @@ export class RecordHub {
       case "start": {
         if (runner?.active) return { status: 409, body: { error: "A language model is already working on this encounter: pause or stop it first." } };
         if (live.closed || live.session.finished) return { status: 409, body: { error: "This encounter is closed." } };
-        const provider = options.provider && ["claude", "openai", "minimax", "compatible", "reference"].includes(options.provider) ? options.provider : null;
+        const provider = options.provider && ["claude", "openai", "minimax", "compatible", "reference"].includes(options.provider) ? options.provider as "claude" | "openai" | "minimax" | "compatible" | "reference" : null;
         if (!provider) return { status: 400, body: { error: 'provider must be claude, openai, minimax, compatible or reference' } };
         const effort = options.effort && ["low", "medium", "high", "xhigh", "max"].includes(options.effort) ? options.effort : undefined;
         if (options.model !== undefined && (typeof options.model !== "string" || !/^[a-z0-9][a-z0-9._:/-]{0,199}$/i.test(options.model))) return { status: 400, body: { error: "Invalid model identifier." } };
@@ -500,7 +498,10 @@ export class RecordHub {
         if (typeof actor !== "string" || (!live.session.state.actors[actor] && actor !== live.session.state.patient.id)) return { status: 400, body: { error: "Unknown character." } };
         if (provider === "reference" && actor !== live.session.actor) return { status: 400, body: { error: "The reference trajectory is authored for the practitioner only." } };
         live.runs += 1;
-        const me: Attribution = { kind: "llm", name: `${provider} (${actor})`, actor, id: `llm:${live.id}:${live.runs}` };
+        const defaults = { claude: "claude-opus-5-5", openai: "gpt-4.1", minimax: "MiniMax-M2.5", compatible: "server model", reference: "" };
+        const label = { claude: "Claude", openai: "GPT", minimax: "MiniMax", compatible: "Compatible endpoint", reference: "" }[provider];
+        const as = actor === live.session.actor ? "" : ` · ${actor}`;
+        const me: Attribution = { kind: "llm", name: provider === "reference" ? "reference trajectory" : `${label} (${model ?? defaults[provider]})${as}`, actor, id: `llm:${live.id}:${live.runs}` };
         live.runner = new AgentRun(this.runnerHost(live, me), {
           provider, actor,
           ...(model ? { model } : {}),

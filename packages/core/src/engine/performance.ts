@@ -187,6 +187,23 @@ const pulse = (t: number, split: number) => t < split ? smooth(t / split) : 1 - 
 const rad = (deg: number) => deg * Math.PI / 180;
 
 /**
+ * A flicked needle's free vibration: its first bending mode, as a cantilever of steel (E 200 GPa) 0.25 mm across
+ * standing 20 mm out of the skin with a 25 mm coiled handle of about 0.2 g at its end. Its stiffness at the handle's
+ * middle, k = EI / (L³/3 + aL² + a²L) with a the handle's half-length, is about 3.5 N/m, so it rings at
+ * √(k/m) / 2π ≈ 21 Hz held rigidly; the tissue that holds the shaft gives a little, which lowers it, and damps it.
+ */
+export const FLICK_VIBRATION = { hz: 18, damping: 0.08 } as const;
+
+/** The ring after a flick, `seconds` after release: an impulse response, from rest, peak 1 in the first cycle. */
+export function flickRing(seconds: number): number {
+  if (!(seconds > 0)) return 0;
+  const w = 2 * Math.PI * FLICK_VIBRATION.hz, z = FLICK_VIBRATION.damping, wd = w * Math.sqrt(1 - z * z);
+  // normalised by its first peak, so `lateralMm` is the largest swing of the handle
+  const peakAt = Math.atan(Math.sqrt(1 - z * z) / z) / wd;
+  return Math.exp(-z * w * seconds) * Math.sin(wd * seconds) / (Math.exp(-z * w * peakAt) * Math.sin(wd * peakAt));
+}
+
+/**
  * Pure, deterministic presentation sampler. Return values contain no clinical force estimate, tissue reaction,
  * or permission to move a tip. All movement returns to the resting pose at phase and performance boundaries.
  */
@@ -274,8 +291,10 @@ export function sampleTechnique(id: ManipulationTechniqueId, elapsedMs: number, 
       out.lateralMm.v = motion.lateralMm * swing;
       break;
     case "tan": {
+      // after the nail lets go, the needle rings at its own bending frequency, damped by the tissue that holds it
+      const since = cycle < 0.28 ? 0 : (cycle - 0.28) * (motion.durationMs * span / Math.max(1, cycles)) / 1000;
       const t = clamp((cycle - 0.28) / 0.72);
-      const impulse = cycle < 0.28 ? 0 : Math.sin(t * Math.PI * 8) * Math.exp(-5 * t) * Math.sin(Math.PI * t);
+      const impulse = cycle < 0.28 ? 0 : flickRing(since) * (1 - smooth(Math.max(0, t - 0.85) / 0.15));
       out.contact = "nail-handle";
       out.handPose = "flick";
       out.nailContact = cycle < 0.28 ? smooth(cycle / 0.28) * phaseEnvelope : 0;

@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { digest, replayLog } from "@acucraft/core";
-import { referenceAgent, NO_USAGE, type LLMProvider } from "@acucraft/agent";
+import { oracleProvider, referenceAgent, NO_USAGE, type LLMProvider } from "@acucraft/agent";
 import { loadContentPack, requireScenario, runEpisode } from "@acucraft/bench";
 import { McpServer } from "@acucraft/mcp";
 import { operator, RecordHub, type HubEvent } from "./hub.js";
@@ -124,6 +124,19 @@ describe("the server's language model on a record", () => {
     expect(hub.act(id, "insert_needle", {}, ann, "patient").status).toBe(400);
     expect(hub.act(id, "move", { to: "reception" }, ann, "unknown").status).toBe(400);
     expect(hub.agent(id, "start", { provider: "reference", actor: "patient" }, ann).status).toBe(400);
+  });
+
+  it.each(["openai", "minimax"] as const)("runs %s through the shared guarded encounter loop with model attribution", async (provider) => {
+    const scenario = requireScenario(pack, "sg-knee-oa/hot-knee");
+    const hub = new RecordHub({ pack, runner: { providerOverride: oracleProvider(scenario.field.solution, { batch: 2 }) } });
+    const id = started(hub, { family: "sg-knee-oa", variant: 3 });
+    expect(hub.agent(id, "start", { provider, model: "test-tool-model" }, ann).status).toBe(200);
+    await hub.settle();
+    const snap = hub.snapshot(id)!;
+    expect(snap.agent).toMatchObject({ state: "finished", provider });
+    expect(snap.summary).toMatchObject({ status: "finished", outcome: "success" });
+    expect(snap.timeline.length).toBeGreaterThan(5);
+    expect(snap.timeline.every((e) => e.by.kind === "llm" && e.by.name.includes(provider === "openai" ? "GPT" : "MiniMax"))).toBe(true);
   });
 
   it("plays the encounter through to the end, each action applied as it is made and attributed to it", async () => {
