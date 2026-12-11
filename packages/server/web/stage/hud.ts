@@ -27,7 +27,7 @@ function chip(text: string, tone: Tone = "muted"): HTMLElement {
 export interface HudControls {
   camera(mode: CameraMode): void;
   shot(name: "room" | "patient" | "needle"): void;
-  grip(): void;
+  grip(macro?: boolean): void;
   quality(q: Quality | "auto"): void;
   picture(): void;
   fullscreen(): void;
@@ -83,6 +83,7 @@ export class Hud {
   private subTimer = 0;
   private capTimer = 0;
   private modeButton: HTMLButtonElement;
+  private macroButton: HTMLButtonElement;
   private gripButton: HTMLButtonElement;
   private qualitySelect: HTMLSelectElement;
   private last = "";
@@ -111,6 +112,11 @@ export class Hud {
     this.modeButton.dataset.mode = "auto";
     this.gripButton = button("手部 Grip", "查看持针手：三分之四、侧面、掌侧 · Inspect the whole grip", () => this.controls.grip());
     this.gripButton.disabled = true;
+    this.macroButton = button("微距 Macro", "同时查看指腹和接触点 · Inspect fingertips and skin contact", () => this.controls.grip(true));
+    this.macroButton.disabled = true;
+    this.gripButton.classList.add("hud-inspect");
+    this.macroButton.classList.add("hud-inspect");
+    this.inspection(null);
     this.qualitySelect = el("select", "hud-select");
     this.qualitySelect.setAttribute("aria-label", "rendering quality");
     for (const [v, t] of [["auto", "Quality: auto"], ["high", "High"], ["medium", "Medium"], ["low", "Low"]] as const) {
@@ -125,6 +131,7 @@ export class Hud {
       button("Patient", "the patient", () => this.controls.shot("patient")),
       button("Needle", "the latest needle", () => this.controls.shot("needle")),
       this.gripButton,
+      this.macroButton,
       button("⤓", "save a picture of the view", () => this.controls.picture()),
       button("⛶", "full screen", () => this.controls.fullscreen()),
       this.qualitySelect,
@@ -136,8 +143,18 @@ export class Hud {
     window.setTimeout(() => this.loading.remove(), 900);
   }
 
+  inspection(view: "macro" | "grip" | null): void {
+    for (const button of [this.gripButton, this.macroButton]) {
+      const active = view === (button === this.macroButton ? "macro" : "grip");
+      button.classList.toggle("on", active);
+      button.setAttribute("aria-pressed", String(active));
+    }
+  }
+
   gripAvailable(available: boolean): void {
-    this.gripButton.disabled = !available;
+    this.gripButton.disabled = this.macroButton.disabled = !available;
+    this.macroButton.title = available ? this.macroButton.getAttribute("aria-label") ?? "微距 Macro"
+      : "播放或预览动作后查看接触点 · Play or preview an action to inspect contact";
     this.gripButton.title = available ? this.gripButton.getAttribute("aria-label") ?? "手部 Grip"
       : "播放或预览持针动作后查看手部 · Play or preview a needle action to inspect the hand";
   }

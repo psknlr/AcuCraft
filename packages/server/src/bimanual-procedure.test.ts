@@ -181,6 +181,34 @@ describe("reference hand scene integration", () => {
     s.dispose();
   });
 
+  it("withdraws with a closed two-pad grip until the needle leaves with the retreating hand", async () => {
+    const s = await makeScene(true);
+    try {
+      s.needles.sync([], 0, true);
+      s.procedure.sync();
+      const root = s.procedure.group.getObjectByName("needle-hand")!;
+      const timing = sampleProcedure("remove", 0);
+      let lastHeight = -Infinity, previous = 0;
+      for (const time of [0, 1070, 1300, 1500, 1670, 1850, 1920, 2050, 2150, 2300, 2440]) {
+        s.needles.tick(time - previous, time); s.procedure.tick(time); previous = time;
+        if (time === 0) continue;
+        expect(root.visible).toBe(true);
+        s.procedure.group.updateMatrixWorld(true);
+        const handle = s.needles.grip("needle-a")!;
+        expectHeldSurfaces(root, handle);
+        const tip = s.needles.group.getObjectByName("needle-tip")!.getWorldPosition(new Vector3());
+        expect(tip.y).toBeGreaterThanOrEqual(lastHeight - 1e-8);
+        lastHeight = tip.y;
+        if (time >= 1920) expect(s.procedure.contacts.entry.w).toBe(0);
+      }
+      expect(lastHeight - site.p.y).toBeGreaterThan(0.08);
+      s.procedure.tick(timing.durationMs);
+      expect(s.needles.grip("needle-a")).toBeNull();
+      expect(s.procedure.contacts.shaft.w).toBe(0);
+      expect(s.needles.transitions()).toEqual([]);
+    } finally { s.dispose(); }
+  });
+
   it.each(["insertion", "preview"] as const)("routes the three public presentation controls into real %s geometry", async (mode) => {
     const capture = async (side: "left" | "right", settings: Pick<InsertionPresentation, "wristElevationDeg" | "gripStyle" | "idleFingerPose">) => {
       const s = await makeScene(mode === "preview");
@@ -765,6 +793,11 @@ describe("bimanual catalogue performances", () => {
             expect(gap, label + "/" + digit).toBeLessThan(.00025);
             return leading;
           });
+          for (const [i, point] of contacts.entries()) {
+            const pad = s.procedure.contacts.pads[i + 1]!;
+            expect(pad.w, label).toBeGreaterThan(0);
+            expect(new Vector3(pad.x, pad.y, pad.z).distanceTo(point), label).toBeLessThan(0.002);
+          }
           expect(contacts[0]!.distanceTo(contacts[1]!), label).toBeGreaterThan(.005);
           expect(contacts[0]!.distanceTo(contacts[1]!), label).toBeLessThan(.02);
         }

@@ -263,7 +263,7 @@ fieldset.obj legend { font-size: 12px; color: var(--muted); padding: 0 4px; }
 .stage-off { display: grid; place-items: center; height: 100%; padding: 28px; color: #cad6d3; text-align: center; background: radial-gradient(120% 90% at 50% 10%, #22323a 0%, #10171a 70%); font-size: 13.5px; }
 .stage-off p { max-width: 520px; }
 
-.stage-hud { position: absolute; inset: 0; pointer-events: none; color: #f4f7f6; font-size: 12.5px; z-index: 2; }
+.stage-hud { container-type: inline-size; position: absolute; inset: 0; pointer-events: none; color: #f4f7f6; font-size: 12.5px; z-index: 2; }
 .hud-tl { position: absolute; top: 12px; left: 12px; display: flex; flex-wrap: wrap; gap: 6px; max-width: 64%; }
 .hud-tr { position: absolute; top: 12px; right: 12px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; max-width: 34%; }
 .hud-chip, .hud-clock, .hud-caption, .hud-timer, .hud-btn, .hud-select, .hud-sub, .hud-label {
@@ -313,6 +313,7 @@ fieldset.obj legend { font-size: 12px; color: var(--muted); padding: 0 4px; }
 .hud-btn, .hud-select { pointer-events: auto; font: 600 12px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 7px 11px; border-radius: 9px; cursor: pointer; transition: background 0.2s, border-color 0.2s, transform 0.15s; }
 .hud-btn:hover, .hud-select:hover { background: rgb(36 48 54 / 0.75); border-color: rgb(255 255 255 / 0.3); }
 .hud-btn:active { transform: translateY(1px); }
+.hud-inspect:disabled { opacity: 0.55; cursor: default; }
 .hud-btn.on { border-color: rgb(111 224 176 / 0.6); box-shadow: 0 0 0 1px rgb(111 224 176 / 0.25), 0 6px 22px rgb(0 0 0 / 0.22); }
 .hud-select { width: auto; padding-right: 8px; }
 .hud-select option { color: #111; }
@@ -338,6 +339,16 @@ fieldset.obj legend { font-size: 12px; color: var(--muted); padding: 0 4px; }
   .hud-sub { font-size: 13.5px; bottom: 74px; }
   .hud-caption { display: none; }
   .hud-tools { max-width: 100%; }
+}
+/* Keep the inspection controls together without covering the entry point on narrow stages. */
+@container (max-width: 1130px) {
+  .hud-tools { max-width: calc(100% - 24px); flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: thin; padding: 2px; }
+  .hud-tools > * { flex: none; white-space: nowrap; }
+  .hud-tools .hud-inspect { order: -1; }
+  .hud-note { bottom: 55px; max-width: calc(100% - 28px); }
+  .hud-timer { bottom: 90px; }
+  .hud-tr { bottom: 90px; top: auto; max-width: 46%; }
+  .hud-sub { bottom: 126px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .hud-chip, .hud-caption, .hud-sub, .stage-fade.on { animation: none; transition: none; }

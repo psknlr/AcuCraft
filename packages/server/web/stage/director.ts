@@ -41,6 +41,8 @@ export interface Shot {
 /** World-space landmarks of the visible working hand, supplied by its actual articulated pose. */
 export interface HandInspectionFrame {
   contact: Vector3;
+  entry?: Vector3;
+  hoverGrip?: Vector3;
   wrist: Vector3;
   palmNormal: Vector3;
   radial: Vector3;
@@ -93,6 +95,42 @@ export function gripShot(frame: HandInspectionFrame, view: GripView, aspect = 16
     inspectionPoints: (frame.visibilityPoints?.slice(0, 3) ?? [frame.contact]).map(p => p.clone()),
     inspectionOptionalPoints: [...(frame.visibilityPoints?.slice(3) ?? []), at].map(p => p.clone()),
     gripSubjects: frame.gripSubjects, needleAxis: frame.needleAxis?.clone() };
+}
+
+/** Frame the fingertips and skin together, independent of wrist length. Leave room for
+ * the wire tail, small technique excursions and narrow screens after the occlusion solve. */
+export function macroShot(frame: HandInspectionFrame, aspect = 16 / 9): Shot {
+  const shot = gripShot(frame, "three-quarter", aspect);
+  const direction = shot.eye.clone().sub(shot.at).normalize();
+  const grip = frame.contact;
+  const entry = frame.entry && frame.entry.distanceTo(grip) <= 0.14 ? frame.entry : grip;
+  const outer = frame.hoverGrip && frame.hoverGrip.distanceTo(entry) > grip.distanceTo(entry) ? frame.hoverGrip : grip;
+  const at = outer.clone().lerp(entry, 0.38);
+  const radius = Math.max(0.033, at.distanceTo(grip) + 0.025, at.distanceTo(outer) + 0.025, at.distanceTo(entry) + 0.009);
+  const fov = 22;
+  const half = Math.atan(Math.tan(fov * Math.PI / 360) * Math.min(1, Math.max(0.2, aspect)));
+  const normal = shot.exterior!.normal;
+  const subjects = shot.gripSubjects;
+  const thumb = subjects?.digits.find(d => d.digit === "thumb")?.points[0];
+  const index = subjects?.digits.find(d => d.digit === "index")?.points[0];
+  if (thumb && index && shot.needleAxis) {
+    // Look obliquely through the gap between the posed fingertips. A fixed azimuth
+    // puts the index in front of the wire on one hand and the palm in front on the other.
+    const span = index.clone().sub(thumb).projectOnPlane(normal);
+    const side = new Vector3().crossVectors(span, shot.needleAxis).projectOnPlane(normal);
+    if (side.lengthSq() > 1e-10) {
+      if (side.dot(frame.wrist.clone().sub(grip)) < 0) side.negate();
+      direction.copy(side.normalize()).addScaledVector(span.normalize(), 1.05).normalize()
+        .multiplyScalar(Math.sqrt(1 - 0.36 ** 2)).addScaledVector(normal, 0.36);
+    }
+  }
+  // In a macro shot visibility of the needle at the skin takes priority over the palm.
+  if (subjects) shot.gripSubjects = { hand: subjects.hand, digits: subjects.digits,
+    handlePoints: [...subjects.handlePoints, entry.clone().lerp(grip, 0.12),
+      ...subjects.handlePoints.map(p => p.clone().lerp(grip, 0.38))] };
+  const eye = at.clone().addScaledVector(direction, Math.max(0.185, 1.05 * radius / Math.sin(half)));
+  return { ...shot, at, eye, fov, exterior: { normal, point: entry.clone() },
+    inspectionOptionalPoints: [entry.clone().addScaledVector(normal, 0.001), ...(shot.inspectionOptionalPoints ?? [])] };
 }
 
 /** Restrict exact Three.js raycasts to nearby runs of triangles in the disposable world-space snapshot. */

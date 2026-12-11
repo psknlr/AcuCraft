@@ -453,7 +453,17 @@ the opening value is neither that axial separation nor a command to spread
 every finger by the requested amount. Both Gua working contacts still meet
 their actual surfaces while engaged. An insertion
 approaches with the needle already held, follows a hover arc above the skin,
-then begins the recorded insertion trajectory.
+then begins the recorded insertion trajectory. During extraction the two pads
+stay engaged after the tip clears the skin. The free needle follows the solved
+hand on the return arc and disappears with it. The withdrawal samples the
+existing minimum-jerk clock once. Explicit elevations and the narrower tripod
+limits override the small automatic wrist movement of a two-finger stroke.
+During rotation, wrist contribution saturates smoothly in the direction of the
+turn. The digital contact solver handles the rest of the roll.
+
+The final 1.6 mm of the simulated tip has its own taper. The interior cylinder
+and filtered exterior tube stop at its base, including frames where the skin
+cuts through the taper. The shaft retains its recorded length and diameter.
 
 Twirling migrates the material contact over actual terminal skin triangles and
 solves the corresponding finger hinges. This produces visible local opposition
@@ -515,6 +525,21 @@ patient geometry and sleeves can still obscure part of the hand or cuff. Local
 shadows and restrained depth of field preserve contact readability. Review
 continuous approach, insertion, rotation, axial motion and release as well as still images. Offline frame
 exports and real-time recordings are labeled separately.
+
+**微距 Macro** uses the current thumb and index landmarks to choose an initial
+angle, then tests lines of sight to the digits, handle and wire near the skin.
+It frames the working stroke, including the hover endpoint, in landscape and
+portrait orientations. The lens stays fixed after the move. Pause a Studio
+preview and press **微距 Macro** again to reframe a changed grip. **手部 Grip**
+still cycles the three wider views independently.
+
+Close lighting shifts some of the room fill into a local shadow-casting key
+(medium and high quality). Finger folds track the bone blends. The pinching
+support hand has two separate contact patches sampled from its deformed skin.
+The shaft cue follows the intersection with the current breathing skin plane.
+Contact relief and colour are shading effects recomputed per pose. They leave
+the collision meshes, recorded geometry, treatment decisions and scores intact.
+These visual cues do not estimate pressure, tissue strain or clinical outcomes.
 
 Catalogue playback supports pause and speed. Local preview additionally permits
 deterministic seeking, restores the recorded needle when stopped and cannot

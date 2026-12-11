@@ -55,7 +55,9 @@ deflection is shown separately ([docs/TECHNIQUES.md](docs/TECHNIQUES.md), [docs/
 These profiles are illustrative choreography, without a model of their clinical efficacy or tissue loading.
 The [reference-based hand controls](docs/REFERENCE-POSES.md) add compact tip/side
 holding, wrist elevation and graduated idle-finger poses. The **手部 Grip** camera
-shows the complete hand from three angles for inspecting the actual motion.
+shows the complete hand from three angles. During playback or a paused Studio preview,
+choose **微距 Macro** for a close view of the fingertips, wire and skin together.
+The camera reserves space for the outward stroke during extraction.
 
 [观看 36 种针法实录 · Watch all 36 Studio recordings](docs/STUDIO-RECORDINGS.md)
 

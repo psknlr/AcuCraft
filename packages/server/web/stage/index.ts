@@ -1,6 +1,6 @@
 import { buildClinic } from "./clinic.js";
 import { Plane, Raycaster, Vector2, Vector3 } from "three";
-import { Director, GRIP_VIEWS, gripShot, type Shot } from "./director.js";
+import { Director, GRIP_VIEWS, gripShot, macroShot, type Shot } from "./director.js";
 import { Engine } from "./engine.js";
 import { Hud, needleLabelUnderHand } from "./hud.js";
 import { NeedleLayer, type NeedleSpec } from "./needles.js";
@@ -114,7 +114,6 @@ function needlePlans(timeline: TimelineEntry[], marks: AgentView["localisation"]
 }
 
 export async function mountStage(host: HTMLElement, info: StageInfoWithModels, options: StageOptions = {}): Promise<StageHandle> {
-  refineSkin();
   const engine = new Engine(host, options.quality ?? "auto");
   const director = new Director(engine.camera, engine.renderer.domElement);
   const needles = new NeedleLayer();
@@ -122,7 +121,14 @@ export async function mountStage(host: HTMLElement, info: StageInfoWithModels, o
   let inspectingGrip = false;
   const gripDirections: Vector3[] = [];
   let activeInspectionNeedle: string | null = null;
-  const leaveGrip = () => { inspectingGrip = false; gripDirections.length = 0; delete engine.renderer.domElement.dataset.gripBlocked; delete engine.renderer.domElement.dataset.gripDetails; };
+  const leaveGrip = () => {
+    if (!inspectingGrip) return;
+    inspectingGrip = false;
+    hud.inspection(null);
+    gripDirections.length = 0;
+    delete engine.renderer.domElement.dataset.gripBlocked;
+    delete engine.renderer.domElement.dataset.gripDetails;
+  };
   const hud = new Hud({
     camera: (mode: CameraMode) => { leaveGrip(); director.setMode(mode); },
     shot: (name) => {
@@ -130,18 +136,19 @@ export async function mountStage(host: HTMLElement, info: StageInfoWithModels, o
       const shot = name === "room" ? roomShot() : name === "patient" ? patientShot() : needleShot();
       if (shot) director.cut(shot, 1100, true);
     },
-    grip: () => {
+    grip: (macro = false) => {
       const frame = procedure.inspectionFrame(true);
       if (!frame) return;
-      const view = GRIP_VIEWS[gripViewIndex++ % GRIP_VIEWS.length]!;
+      const view = macro ? "three-quarter" : GRIP_VIEWS[gripViewIndex++ % GRIP_VIEWS.length]!;
       director.setMode("free");
-      director.cut({ ...gripShot(frame, view, engine.camera.aspect), inspectionAvoidDirections: gripDirections.map(direction => direction.clone()) }, 650, true);
+      director.cut(macro ? macroShot(frame, engine.camera.aspect) : { ...gripShot(frame, view, engine.camera.aspect), inspectionAvoidDirections: gripDirections.map(direction => direction.clone()) }, 650, true);
       inspectingGrip = true;
+      hud.inspection(macro ? "macro" : "grip");
       engine.renderer.domElement.dataset.gripBlocked = String(director.inspectionBlocked ?? 0);
       engine.renderer.domElement.dataset.gripDetails = JSON.stringify(director.inspectionDetails);
       const details = director.inspectionDetails;
-      if (Array.isArray(details?.direction)) { gripDirections.push(new Vector3().fromArray(details.direction)); if (gripDirections.length > 2) gripDirections.shift(); }
-      hud.gripView(view, Number(details?.requestedAngleDifferenceDeg ?? 0) > 30);
+      if (!macro && Array.isArray(details?.direction)) { gripDirections.push(new Vector3().fromArray(details.direction)); if (gripDirections.length > 2) gripDirections.shift(); }
+      if (!macro) hud.gripView(view, Number(details?.requestedAngleDifferenceDeg ?? 0) > 30);
       engine.invalidate(3);
     },
     quality: (q) => engine.setQuality(q),
@@ -186,6 +193,7 @@ export async function mountStage(host: HTMLElement, info: StageInfoWithModels, o
     options.onPlayback?.(playback);
   };
   engine.scene.add(procedure.group);
+  refineSkin(engine.scene, procedure.contacts);
   void procedure.load(modelUrl("acu-practitioner-hand.glb"), String(info.practitioner.appearance.skin ?? "#cba88a")).catch(() => {
     // Needles remain visible when the optional hand detail asset is unavailable.
   });
@@ -500,6 +508,7 @@ export async function mountStage(host: HTMLElement, info: StageInfoWithModels, o
       practitioner?.dispose();
       for (const person of colleagues.values()) person.dispose();
       procedure.dispose();
+      needles.dispose();
       hud.root.remove();
     },
   };

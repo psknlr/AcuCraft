@@ -1,6 +1,6 @@
 import { BoxGeometry, BufferGeometry, Float32BufferAttribute, FrontSide, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, Quaternion, Raycaster, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import { GRIP_VIEWS, clearGripShot, gripShot, type HandInspectionFrame } from "../web/stage/director.js";
+import { GRIP_VIEWS, clearGripShot, gripShot, macroShot, type HandInspectionFrame } from "../web/stage/director.js";
 import { needleLabelUnderHand } from "../web/stage/hud.js";
 
 const frame = (): HandInspectionFrame => ({
@@ -10,6 +10,24 @@ const frame = (): HandInspectionFrame => ({
 });
 
 describe("whole-hand inspection views", () => {
+  it("resolves the handle and the skin in the macro shot on portrait and landscape screens", () => {
+    const input = frame();
+    for (const aspect of [16 / 9, 0.55]) for (const axis of [new Vector3(0, 1, 0), new Vector3(0.8, 0.6, 0)]) {
+      const entry = input.contact.clone().addScaledVector(axis, -0.055);
+      const hoverGrip = input.contact.clone().addScaledVector(axis, 0.035);
+      const shot = macroShot({ ...input, entry, hoverGrip, needleAxis: axis }, aspect);
+      const camera = new PerspectiveCamera(shot.fov, aspect, 0.02, 10);
+      camera.position.copy(shot.eye); camera.lookAt(shot.at); camera.updateMatrixWorld(true);
+      for (const p of [entry, input.contact, hoverGrip.clone().addScaledVector(axis, 0.013)]) {
+        const q = p.clone().project(camera);
+        expect(Math.max(Math.abs(q.x), Math.abs(q.y))).toBeLessThan(0.94);
+        expect(q.z).toBeLessThan(1);
+      }
+      expect(shot.eye.y).toBeGreaterThan(entry.y + 0.03);
+      expect(shot.fov!).toBeLessThan(gripShot(input, "three-quarter").fov!);
+    }
+  });
+
   it("keeps the held needle label off a manually zoomed hand and restores it on retreat or a wider shot", () => {
     const { contact } = frame();
     const anchors = [{ id: "other", at: contact }, { id: "held", at: contact.clone().add(new Vector3(0.008, 0, 0)) }];

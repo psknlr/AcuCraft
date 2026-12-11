@@ -342,8 +342,16 @@ export class Engine {
   focus(distance: number, point?: Vector3, detail?: DetailFocus): void {
     const active = !!detail && distance < 0.95;
     this.detailBlend += ((active ? 1 : 0) - this.detailBlend) * 0.16;
-    const light = this.lights.detail;
-    light.intensity = this.detailBlend * 0.48;
+    // Shift some room fill into a local grazing key, keeping exposure steady
+    // while the smaller shadow map picks up the gaps between opposed fingers.
+    const { sun, sky, panel, rim, detail: light } = this.lights;
+    const blend = this.detailBlend;
+    sun.intensity = 2.25 - 0.85 * blend;
+    sky.intensity = 0.32 - 0.12 * blend;
+    panel.intensity = 5.5 - 2.9 * blend;
+    rim.intensity = 18 - 6 * blend;
+    this.scene.environmentIntensity = 0.55 - 0.24 * blend;
+    light.intensity = blend * 1.65;
     light.visible = this.detailBlend > 0.01;
     if (this.gtao) {
       // Room-scale occlusion makes a centimetre-wide finger gap look like a deep cavity.
@@ -357,7 +365,7 @@ export class Engine {
       const towardCamera = this.camera.position.clone().sub(detail.point).normalize();
       const side = new Vector3().crossVectors(this.detailNormal, towardCamera);
       if (side.lengthSq() > 1e-10) side.normalize();
-      const next = detail.point.clone().addScaledVector(this.detailNormal, 0.43).addScaledVector(side, 0.22).addScaledVector(towardCamera, 0.12);
+      const next = detail.point.clone().addScaledVector(this.detailNormal, 0.34).addScaledVector(side, 0.35).addScaledVector(towardCamera, 0.14);
       if (light.position.distanceToSquared(next) > 0.0001 ** 2 || light.target.position.distanceToSquared(detail.point) > 0.0001 ** 2) this.invalidate(1);
       light.position.copy(next);
       light.target.position.copy(detail.point);

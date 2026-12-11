@@ -1,4 +1,4 @@
-import { Box3, Group, Mesh, Quaternion, SkinnedMesh, Texture, Vector3, type Material } from "three";
+import { Box3, Group, Mesh, MeshStandardMaterial, Quaternion, SkinnedMesh, Texture, Vector3, type Material } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone as cloneSkeleton } from "three/examples/jsm/utils/SkeletonUtils.js";
 import {
@@ -11,6 +11,8 @@ import type { Person } from "./cast.js";
 import type { NeedleLayer } from "./needles.js";
 import { SiteFinder, type SkinSite } from "./sites.js";
 import { poseSupportPinch, type SupportPinchFrame } from "./support-pinch.js";
+import { ContactFinish, markFingerJoints } from "./contact-finish.js";
+import { travelElevation, wristTurn } from "./contact-motion.js";
 import { sampleProcedure, type ProcedureKind } from "./choreography.js";
 import { ArticulatedHand, handOrientation, surfaceHandOrientation, type FingerPose, type HandContact, type HandPose } from "./hand.js";
 import { alignNeedleWristAzimuth } from "./needle-hand-frame.js";
@@ -22,6 +24,8 @@ import { handWristSurface, type HandWristSurface } from "./wrist-join.js";
 export type InsertionPresentation = SharedInsertionPresentation;
 export interface HandInspectionFrame {
   contact: Vector3;
+  entry?: Vector3;
+  hoverGrip?: Vector3;
   wrist: Vector3;
   center: Vector3;
   /** Actual palmar outward direction, distinct from the needle axis. */
@@ -80,6 +84,7 @@ const IDLE: ProcedurePlayback = { mode: "idle", playing: false, progress: 0, spe
  */
 export class NeedleProcedure {
   readonly group = new Group();
+  readonly contacts = new ContactFinish();
   onPlayback: (state: ProcedurePlayback) => void = () => {};
   private queue: Gesture[] = [];
   private active: ActiveGesture | null = null;
@@ -102,7 +107,7 @@ export class NeedleProcedure {
   private readonly clearancePlan = new Map<ArticulatedHand, number>();
   private readonly fingerPoses = new Map<ArticulatedHand, FingerPose>();
   private readonly wristSurfaces = new Map<ArticulatedHand, HandWristSurface>();
-  private placements: { hand: ArticulatedHand; side: "left" | "right"; desiredWrist: Vector3; orientation: Quaternion; reach: number; anchor: HandContact }[] = [];
+  private placements: { hand: ArticulatedHand; side: "left" | "right"; desiredWrist: Vector3; orientation: Quaternion; reach: number; anchor: HandContact; pinch?: SupportPinchFrame | null }[] = [];
 
   constructor(private readonly needles: NeedleLayer, private readonly practitioner: () => Person | null, private readonly focus: (id: string) => void,
     private readonly patient: () => Person | null = () => null) {
@@ -158,7 +163,9 @@ export class NeedleProcedure {
       }
     }
     return {
-      contact, wrist, center: bounds.getCenter(new Vector3()), radius: bounds.getSize(new Vector3()).length() / 2 + 0.015,
+      contact, entry: site?.p.clone(),
+      hoverGrip: forCamera && (gesture?.kind === "insert" || gesture?.kind === "remove") ? this.needles.hoverGrip(gesture.id) : undefined,
+      wrist, center: bounds.getCenter(new Vector3()), radius: bounds.getSize(new Vector3()).length() / 2 + 0.015,
       palmNormal: palm.localToWorld(new Vector3(0, -1, 0)).sub(palmOrigin).normalize(),
       radial: palm.localToWorld(new Vector3(0, 0, 1)).sub(palmOrigin).normalize(),
       surfaceNormal: site?.n.clone() ?? new Vector3(0, 1, 0),
@@ -171,9 +178,13 @@ export class NeedleProcedure {
     const gltf = await new GLTFLoader().loadAsync(url);
     gltf.scene.traverse((o) => {
       if (!(o instanceof Mesh)) return;
-      if (o instanceof SkinnedMesh) o.frustumCulled = false;
+      if (o instanceof SkinnedMesh) {
+        o.frustumCulled = false;
+        markFingerJoints(o);
+      }
       this.assetGeometries.add(o.geometry);
       for (const material of Array.isArray(o.material) ? o.material : [o.material]) {
+        if (!this.assetMaterials.has(material) && material instanceof MeshStandardMaterial) this.contacts.prepare(material);
         this.assetMaterials.add(material);
         for (const value of Object.values(material)) if (value instanceof Texture) this.assetTextures.add(value);
       }
@@ -369,7 +380,12 @@ export class NeedleProcedure {
         else this.needles.work(gesture.id, gesture.technique ?? "none", gesture.start + sample.operationStartMs, gesture.motion);
       }
     }
-    if (gesture.kind !== "work" && gesture.worked && !gesture.finished) {
+    // A retained needle is released at the site. An extracted one leaves with the
+    // fingers. Restore the fixed lift endpoint before applying this frame's retreat arc.
+    const extracting = gesture.kind === "remove" && sample.operation === 1;
+    if (gesture.kind === "remove" && gesture.worked) {
+      this.needles.progress(gesture.id, "remove", sample.operation, undefined, !!this.hand && !sample.complete);
+    } else if (gesture.kind === "insert" && gesture.worked && !gesture.finished) {
       this.needles.progress(gesture.id, gesture.kind, Math.min(0.99999, sample.operation), gesture.presentation?.skinContactFraction);
       if (sample.operation === 1 && sample.grip < 0.01) {
         this.needles.progress(gesture.id, gesture.kind, 1);
@@ -389,21 +405,29 @@ export class NeedleProcedure {
       // approaches an existing needle before closing; bringing an open hand with a floating needle
       // to the patient is not the insertion gesture shown in the references.
       const carrying = gesture.kind === "insert" && now - gesture.start < sample.operationStartMs;
-      this.poseHand(hand, { pose: gesture.presentation?.grip === "three-finger" ? "tripod" : "pinch", grip: carrying ? 1 : sample.grip,
+      const bearing = handWristBounds(gesture.presentation).default;
+      const follow = gesture.kind !== "work" && gesture.presentation?.grip !== "three-finger";
+      const elevation = gesture.presentation?.wristElevationDeg ?? (follow
+        ? travelElevation(bearing, sample.operation, gesture.kind === "remove") : bearing);
+      this.poseHand(hand, { pose: gesture.presentation?.grip === "three-finger" ? "tripod" : "pinch", grip: carrying || extracting ? 1 : sample.grip,
         apertureMm: gesture.presentation?.gripApertureMm ?? 2, handleRadiusM: NEEDLE_HANDLE_RADIUS_M,
-        wristElevationDeg: gesture.presentation?.wristElevationDeg ?? handWristBounds(gesture.presentation).default,
+        wristElevationDeg: elevation,
         gripStyle: gesture.presentation?.gripStyle ?? "tip-pinch", idleFingerPose: gesture.presentation?.idleFingerPose ?? "curled",
         axialDisplacementMm: gesture.kind === "work" && handle ? handle.point.clone().sub(gesture.initialGrip).dot(gesture.axis) * 1000 : 0,
         continuousRoll: gesture.workInput?.technique === "rotate" && (gesture.workInput.rotationDirection === "clockwise" || gesture.workInput.rotationDirection === "counterclockwise"),
         phase, rotationRad: handle?.rotation ?? 0 });
-      const wristRoll = Math.sin(handle?.rotation ?? 0) * 0.04;
+      const wristRoll = wristTurn(handle?.rotation);
       this.placeHand(hand, person, gesture.side, gesture.grip, gesture.axis, sample.reach, "handle", wristRoll);
     } else this.group.visible = false;
     const support = gesture.presentation?.support ?? "none";
     const site = this.needles.siteOf(gesture.id);
     this.placeSupport(person, gesture.side, site, support, sample.reach, sample.grip, phaseValue(now - gesture.start, duration), 0.5);
     this.settleHands(person);
-    if (gesture.kind === "insert" && !gesture.worked && hand?.root.visible) this.needles.carry(gesture.id, hand.contactAt("handle"), gesture.axis);
+    if (gesture.kind === "insert" && !gesture.worked || extracting) {
+      if (hand?.root.visible) this.needles.carry(gesture.id, hand.contactAt("handle"), gesture.axis);
+      else if (hand && !sample.complete) this.needles.hideFree(gesture.id);
+    }
+    this.lightContacts(gesture.id, sample.grip, 0.5);
     this.group.visible = !!this.hand?.root.visible || !!this.supportHand?.root.visible;
     // Clinical insertion/work has its own clock; expose geometry feedback without offering the
     // catalogue's local preview transport as a way to pause or seek that clinical action.
@@ -446,9 +470,10 @@ export class NeedleProcedure {
       wristElevationDeg: motion.wristElevationDeg, gripStyle: motion.gripStyle, idleFingerPose: motion.idleFingerPose,
       axialDisplacementMm: handle && sample.withdrawalMm > 0 ? Math.max(0, contact.clone().sub(gesture.initialGrip).dot(gesture.axis) * 1000) : 0,
       rotationRad: sample.rotationRad, nailContact: sample.nailContact, intensity: motion.contactIntensity });
-    if (this.hand) this.placeHand(this.hand, person, gesture.side, contact, axis, envelope.reach, anchor, Math.sin(handle?.rotation ?? 0) * 0.04, !handle);
+    if (this.hand) this.placeHand(this.hand, person, gesture.side, contact, axis, envelope.reach, anchor, wristTurn(handle?.rotation), !handle);
     this.placeSupport(person, gesture.side, site, motion.support, envelope.reach, envelope.grip, sample.phase.progress, motion.contactIntensity);
     this.settleHands(person);
+    this.lightContacts(handle ? input.needleId : undefined, envelope.grip, motion.contactIntensity);
     this.group.visible = !!this.hand?.root.visible || !!this.supportHand?.root.visible;
     this.publish({ reachWarning: this.reachWarning, mode: gesture.preview ? "preview" : "record", playing: !this.paused && !envelope.complete,
       progress: finiteClamp(gesture.elapsed / envelope.durationMs, 0, 1), speed: this.speed,
@@ -456,6 +481,38 @@ export class NeedleProcedure {
         : elapsed < motion.durationMs ? sample.phase.label : envelope.complete ? "Complete" : "Release and retreat", durationMs: envelope.durationMs });
     if (envelope.complete && !gesture.preview) { this.finish(gesture); this.active = null; this.publish({ ...IDLE, speed: this.speed }); }
     else if (envelope.complete && gesture.preview) this.paused = true;
+  }
+
+  /** Sample after IK and final visibility checks, including paused and sought poses. */
+  private lightContacts(id: string | undefined, engagement: number, intensity: number): void {
+    const field = this.contacts;
+    field.reset();
+    if (id) {
+      const entry = this.needles.contact(id);
+      if (entry) {
+        const { x, y, z } = entry.point;
+        field.entry.set(x, y, z, entry.relief * engagement);
+      }
+    }
+    for (const { hand, anchor, reach, pinch } of this.placements) {
+      if (!hand.root.visible) continue;
+      const pose = this.fingerPoses.get(hand);
+      if (anchor === "handle") {
+        const handle = id && this.needles.grip(id);
+        if (handle) field.grip(handle.point, handle.axis, pose?.grip ?? engagement);
+        continue;
+      }
+      if (reach < 0.999) continue;
+      if (pinch) {
+        // The bearing surfaces on a supporting pinch straddle the fold.
+        field.press(1, hand.root.localToWorld(pinch.thumb.clone()), 0.008, engagement * intensity);
+        field.press(2, hand.root.localToWorld(pinch.index.clone()), 0.007, engagement * intensity);
+        continue;
+      }
+      const amount = anchor === "nail" ? pose?.nailContact ?? 0 : intensity;
+      const radius = anchor === "palm" ? 0.021 : anchor === "nail" ? 0.004 : 0.009;
+      field.press(hand === this.hand ? 0 : 1, hand.contactAt(anchor), radius, engagement * amount);
+    }
   }
 
   private poseHand(hand: ArticulatedHand, pose: FingerPose): void {
@@ -551,7 +608,7 @@ export class NeedleProcedure {
             for (const pose of poses) {
               hand.pose(pose);
               const local = hand.contact(anchor), wrist = hand.wrist();
-              const candidate = new Quaternion().setFromAxisAngle(normal, angle + Math.sin(pose.rotationRad ?? 0) * 0.04)
+              const candidate = new Quaternion().setFromAxisAngle(normal, angle + wristTurn(pose.rotationRad))
                 .multiply(alignNeedleWristAzimuth(workingBase, local, wrist));
               hand.root.quaternion.copy(candidate);
               hand.root.position.copy(clearanceContact).sub(local.applyQuaternion(candidate));
@@ -601,7 +658,7 @@ export class NeedleProcedure {
     const wristOffset = wristLocal.sub(contactLocal).applyQuaternion(orientation);
     const desiredWrist = contact.clone().add(wristOffset);
     person.reach(side, desiredWrist, reach, hand.wristOrientation(orientation));
-    this.placements.push({ hand, side, desiredWrist, orientation, reach, anchor });
+    this.placements.push({ hand, side, desiredWrist, orientation, reach, anchor, pinch });
   }
 
   /** Register both arms before attaching either hand: both solves must use the same final torso lean. */
@@ -665,6 +722,7 @@ export class NeedleProcedure {
   }
 
   private clearHands(): void {
+    this.contacts.reset();
     this.placements = [];
     this.clearanceRoll.clear();
     this.clearancePlan.clear();

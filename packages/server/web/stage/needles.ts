@@ -20,6 +20,7 @@ import {
   Vector3,
   type Raycaster,
 } from "three";
+import { entryRelief } from "./contact-motion.js";
 import { exteriorShaftMaterial } from "./needle-shaft-material.js";
 import type { SkinSite } from "./sites.js";
 import { insertionDepth, INSERTION_HOVER_M } from "./choreography.js";
@@ -46,6 +47,8 @@ export interface NeedleSpec {
   /** Recorded shaft diameter. Older scene snapshots omit it and retain the 0.48 mm display diameter. */
   diameterMm?: number;
 }
+
+const TIP_M = 0.0016;
 
 type NeedlePose = Pick<TechniqueMotionSample, "withdrawalMm" | "rotationRad" | "lateralMm" | "tiltRad"> & {
   phase?: TechniqueMotionSample["phase"];
@@ -120,6 +123,7 @@ interface Live {
   /** 0 … 1 in, as drawn. */
   inserted: number;
   depth: number;
+  axialTravel: number;
   targetDepth: number;
   leaving: boolean;
   wiggle: { type: "legacy"; kind: NeedleTechnique; start: number; motion?: NeedleMotionSettings }
@@ -158,9 +162,9 @@ export class NeedleLayer {
     // Geometry uses a 0.48 mm baseline; both shaft sections and the tip scale to the recorded diameter.
     this.shaftGeo = new CylinderGeometry(0.00024, 0.00024, 1, 8, 1);
     this.shaftGeo.translate(0, 0.5, 0);
-    this.tipGeo = new CylinderGeometry(0.00024, 0.00002, 0.0016, 8, 1);
+    this.tipGeo = new CylinderGeometry(0.00024, 0.00002, TIP_M, 12, 1);
     // The point ends at local y=0, so its visible geometry never extends past the approved tip.
-    this.tipGeo.translate(0, 0.0008, 0);
+    this.tipGeo.translate(0, TIP_M / 2, 0);
     this.tailGeo = new SphereGeometry(0.00095, 14, 10);
     this.hitGeo = new CylinderGeometry(0.004, 0.004, 1, 6, 1);
     this.hitGeo.translate(0, 0.5, 0);
@@ -210,10 +214,34 @@ export class NeedleLayer {
     return { point: l.handleRoot.localToWorld(new Vector3(0, NEEDLE_HANDLE_GRIP_Y_M, 0)), axis: new Vector3(0, 1, 0).applyQuaternion(l.handleRoot.getWorldQuaternion(new Quaternion())), rotation: l.body.rotation.y };
   }
 
-  /** Carry the uninserted needle between the approaching fingers, preserving its full shaft length. */
+  /** Outer extent of the real working stroke for a stationary inspection camera. */
+  hoverGrip(id: string): Vector3 | undefined {
+    const l = this.live.get(id);
+    if (!l || !(l.needsInsertion || l.needsRemoval)) return;
+    return l.spec.site.p.clone().add(new Vector3(0, l.spec.length + NEEDLE_HANDLE_GRIP_Y_M + INSERTION_HOVER_M, 0)
+      .applyQuaternion(l.root.quaternion));
+  }
+
+  /** Project the actual visible shaft onto the current breathing patch. Do not draw on fabric or in air. */
+  contact(id: string): { point: Vector3; relief: number } | null {
+    const l = this.live.get(id);
+    if (!l?.root.visible || !l.spec.site.bare || l.needsInsertion && l.inserted === 0) return null;
+    const skin = l.spec.site.currentSurface?.() ?? l.spec.site;
+    const axis = new Vector3(0, 1, 0).applyQuaternion(l.root.quaternion);
+    const incidence = axis.dot(skin.n);
+    if (incidence <= 0.08) return null;
+    const tip = l.body.getWorldPosition(new Vector3());
+    const depth = skin.p.clone().sub(tip).dot(skin.n);
+    if (depth <= 0 || depth > l.spec.length * incidence) return null;
+    const point = tip.addScaledVector(axis, depth / incidence);
+    const relief = entryRelief(depth, l.needsRemoval && !l.needsInsertion && l.inserted < 1, l.axialTravel);
+    return { point, relief: relief * smooth((incidence - 0.08) / 0.25) };
+  }
+
+  /** Carry the free needle into or out of the field without releasing the pinch in mid-air. */
   carry(id: string, grip: Vector3, axis: Vector3): void {
     const l = this.live.get(id);
-    if (!l || !l.needsInsertion) return;
+    if (!l || !(l.needsInsertion || l.needsRemoval && l.inserted === 0)) return;
     l.root.visible = true;
     l.root.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), axis);
     l.root.updateMatrixWorld(true);
@@ -221,8 +249,14 @@ export class NeedleLayer {
     l.root.position.add(grip.clone().sub(current));
   }
 
+  /** A hidden or out-of-reach hand cannot leave a detached needle hanging in view. */
+  hideFree(id: string): void {
+    const l = this.live.get(id);
+    if (l && l.inserted === 0 && (l.needsRemoval || l.needsInsertion)) l.root.visible = false;
+  }
+
   /** Drive the insertion/withdrawal only while the practitioner's pinch has reached the handle. */
-  progress(id: string, kind: "insert" | "remove", fraction: number, skinContactFraction?: number): void {
+  progress(id: string, kind: "insert" | "remove", fraction: number, skinContactFraction?: number, held = false): void {
     const l = this.live.get(id);
     if (!l) return;
     const t = Math.min(1, Math.max(0, fraction));
@@ -232,7 +266,7 @@ export class NeedleLayer {
     l.inserted = kind === "insert" ? t : 1 - t;
     if (kind === "insert" && skinContactFraction !== undefined) l.skinContactFraction = skinContactFraction;
     this.applyPose(l);
-    if (t >= 1) {
+    if (t >= 1 && !held) {
       if (kind === "remove") return this.drop(l);
       l.needsInsertion = false;
       l.controlled = l.needsRemoval;
@@ -323,7 +357,7 @@ export class NeedleLayer {
   respond(id: string, now: number): void {
     const l = this.live.get(id);
     if (!l) return;
-    if (l.glow) l.root.remove(l.glow.ring);
+    if (l.glow) { l.root.remove(l.glow.ring); (l.glow.ring.material as MeshBasicMaterial).dispose(); }
     const ring = new Mesh(this.ringGeo, this.glowMat.clone());
     ring.renderOrder = 5;
     // on the skin: square to its normal, not to the needle
@@ -377,6 +411,15 @@ export class NeedleLayer {
     for (const l of [...this.live.values()]) this.drop(l);
     for (const mesh of this.marks.values()) this.group.remove(mesh);
     this.marks.clear();
+  }
+
+  dispose(): void {
+    this.clear();
+    for (const geometry of [this.shaftGeo, this.tipGeo, this.tailGeo, this.hitGeo, this.markGeo, this.ringGeo]) geometry.dispose();
+    this.dot.dispose();
+    this.handleMat.normalMap?.dispose();
+    for (const material of [this.shaftMat, this.exteriorMat, this.handleMat, this.tailMat, this.hitMat,
+      this.markMat, this.staleMarkMat, this.glowMat]) material.dispose();
   }
 
   /** Advance the needles' movements to time `now` (ms). */
@@ -443,7 +486,7 @@ export class NeedleLayer {
     exteriorShaft.frustumCulled = false;
     const handleRoot = new Group();
     handleRoot.name = "needle-handle";
-    const handle = new Mesh(new CylinderGeometry(needleHandleRadiusAt(NEEDLE_HANDLE_GRIP_Y_M), needleHandleRadiusAt(-NEEDLE_HANDLE_GRIP_Y_M), NEEDLE_HANDLE_LENGTH_M, 14, 1), this.handleMat.clone());
+    const handle = new Mesh(new CylinderGeometry(needleHandleRadiusAt(NEEDLE_HANDLE_GRIP_Y_M), needleHandleRadiusAt(-NEEDLE_HANDLE_GRIP_Y_M), NEEDLE_HANDLE_LENGTH_M, 32, 1), this.handleMat.clone());
     handle.position.y = NEEDLE_HANDLE_GRIP_Y_M;
     const tail = new Mesh(this.tailGeo, this.tailMat);
     tail.position.y = NEEDLE_HANDLE_LENGTH_M;
@@ -459,7 +502,7 @@ export class NeedleLayer {
     body.add(shaft, tip, exterior, hit);
     root.add(body);
     const pending = inserted === 0;
-    const l: Live = { spec, root, body, interior: shaft, exterior, exteriorShaft, handleRoot, handle, hit, inserted, depth: spec.depthCm / 100, targetDepth: spec.depthCm / 100, leaving: false, wiggle: null, performance: null, controlled: pending, needsInsertion: pending, needsRemoval: false, skinContactFraction: INSERTION_SKIN_CONTACT.default, glow: null, highlight: false };
+    const l: Live = { spec, root, body, interior: shaft, exterior, exteriorShaft, handleRoot, handle, hit, inserted, axialTravel: 0, depth: spec.depthCm / 100, targetDepth: spec.depthCm / 100, leaving: false, wiggle: null, performance: null, controlled: pending, needsInsertion: pending, needsRemoval: false, skinContactFraction: INSERTION_SKIN_CONTACT.default, glow: null, highlight: false };
     root.visible = !pending;
     this.place(l);
     this.live.set(spec.id, l);
@@ -481,9 +524,13 @@ export class NeedleLayer {
   private applyPose(l: Live, motion?: NeedlePose): void {
     const baseDepth = motion?.depthM === undefined ? Math.min(l.depth, l.targetDepth) : Math.max(0, Math.min(l.spec.length, motion.depthM));
     const retained = l.needsInsertion ? insertionDepth(l.inserted, baseDepth, l.skinContactFraction)
-      : baseDepth * smooth(l.inserted) - (l.needsRemoval && l.controlled ? INSERTION_HOVER_M * (1 - smooth(l.inserted)) : 0);
+      // sampleProcedure already supplied a minimum-jerk withdrawal. A second ease
+      // froze the hand near each endpoint and concentrated the motion into a jerk.
+      : l.needsRemoval && l.controlled ? baseDepth * l.inserted - INSERTION_HOVER_M * (1 - l.inserted)
+      : baseDepth * smooth(l.inserted);
     const outward = Math.min(Math.max(0, retained), Math.max(0, motion?.withdrawalMm ?? 0) / 1000);
     const depth = retained - outward;
+    l.axialTravel = motion ? l.targetDepth - depth : 0;
     const spin = motion?.rotationRad ?? 0;
     l.body.position.set(0, -depth, 0);
     if (l.needsInsertion && l.inserted > 0 && l.inserted < 1 && l.spec.site.currentSurface) {
@@ -502,9 +549,16 @@ export class NeedleLayer {
     l.body.rotation.y = spin;
     const interiorLength = Math.max(0, Math.min(l.spec.length, depth));
     const diameterScale = shaftDiameterMm(l.spec) / 0.48;
-    l.interior.scale.set(diameterScale, interiorLength, diameterScale);
-    l.body.getObjectByName("needle-tip")?.scale.set(diameterScale, 1, diameterScale);
-    l.interior.visible = interiorLength > 1e-7;
+    // The opaque point owns its entire taper. Neither the internal cylinder nor the
+    // subpixel exterior tube may cover it, even when the point straddles the skin.
+    const tipLength = Math.min(TIP_M, l.spec.length);
+    const innerCylinder = Math.max(0, interiorLength - tipLength);
+    const start = Math.max(0, tipLength - interiorLength);
+    l.interior.position.y = tipLength;
+    l.interior.scale.set(diameterScale, innerCylinder, diameterScale);
+    l.body.getObjectByName("needle-tip")?.scale.set(diameterScale, tipLength / TIP_M, diameterScale);
+    l.interior.visible = innerCylinder > 1e-7;
+    l.exteriorShaft.position.y = start;
     l.exterior.position.set(0, interiorLength, 0);
     const toLocal = (u: number, v: number) => {
       // Pan orbits the shaft in its perpendicular plane, including at oblique sites and mirrored chart frames.
@@ -514,9 +568,10 @@ export class NeedleLayer {
     };
     const lateral = toLocal((motion?.lateralMm.u ?? 0) / 1000, (motion?.lateralMm.v ?? 0) / 1000);
     const tilt = toLocal(motion?.tiltRad.u ?? 0, motion?.tiltRad.v ?? 0);
-    const shape = exteriorShape(l.spec.length - interiorLength, lateral, tilt);
+    const shape = exteriorShape(l.spec.length - interiorLength - start, lateral, tilt);
     updateExteriorGeometry(l.exteriorShaft.geometry, shape.points, shaftDiameterMm(l.spec) / 2000);
     l.handleRoot.position.copy(shape.end);
+    l.handleRoot.position.y += start;
     l.handleRoot.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), shape.tangent);
   }
 

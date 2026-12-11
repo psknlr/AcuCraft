@@ -1,4 +1,5 @@
-import type { MeshStandardMaterial } from "three";
+import { ContactFinish, MICRO_RELIEF } from "./contact-finish.js";
+import type { MeshStandardMaterial, Scene } from "three";
 import { figureMaterial } from "@clinicalcraft/web/world/figure/material.js";
 
 /**
@@ -8,36 +9,46 @@ import { figureMaterial } from "@clinicalcraft/web/world/figure/material.js";
  * soft warm edge light that comes back out of skin where it turns away from the eye. Cloth, hair and shoes are as
  * the kit draws them. This is the stage's own copy of the kit: the 3D world is not changed.
  */
+const stages = new WeakMap<Scene, ContactFinish>();
+const inactive = new ContactFinish();
+const entry = { value: inactive.entry }, pads = { value: inactive.pads }, radii = { value: inactive.radii };
 let done = false;
 
-export function refineSkin(): void {
+export function refineSkin(scene: Scene, contacts: ContactFinish): void {
+  stages.set(scene, contacts);
   if (done) return;
   done = true;
   const m: MeshStandardMaterial = figureMaterial();
+  // ClinicalCraft shares the figure material across stages. Select uniforms at draw time
+  // so opening a second encounter never paints its contacts on the first one.
+  m.onBeforeRender = (_renderer, scene) => {
+    const field = stages.get(scene) ?? inactive;
+    entry.value = field.entry;
+    pads.value = field.pads;
+    radii.value = field.radii;
+  };
   const before = m.onBeforeCompile.bind(m);
   m.onBeforeCompile = (shader, renderer) => {
     before(shader, renderer);
+    Object.assign(shader.uniforms, { acuEntry: entry, acuPads: pads, acuRadius: radii });
     shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vSkinPos;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvSkinPos = position;");
+      .replace("#include <common>", "#include <common>\nvarying vec3 vSkinPos; varying vec3 acuSurface;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvSkinPos = position; acuSurface = (modelMatrix * vec4(position, 1.0)).xyz;");
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "#include <common>",
         `#include <common>
 varying vec3 vSkinPos;
-float skinHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
-float skinNoise(vec3 x) {
-  vec3 i = floor(x), f = fract(x);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(mix(skinHash(i), skinHash(i + vec3(1,0,0)), f.x), mix(skinHash(i + vec3(0,1,0)), skinHash(i + vec3(1,1,0)), f.x), f.y),
-             mix(mix(skinHash(i + vec3(0,0,1)), skinHash(i + vec3(1,0,1)), f.x), mix(skinHash(i + vec3(0,1,1)), skinHash(i + vec3(1,1,1)), f.x), f.y), f.z);
-}
-vec3 skinBump(vec3 surfPos, vec3 n, float h, float faceDirection) {
-  vec3 dx = dFdx(surfPos), dy = dFdy(surfPos);
-  vec3 r1 = cross(dy, n), r2 = cross(n, dx);
-  float det = dot(dx, r1) * faceDirection;
-  vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
-  return normalize(abs(det) * n - grad);
+varying vec3 acuSurface;
+uniform vec4 acuEntry;
+uniform vec4 acuPads[3];
+uniform float acuRadius[3];
+${MICRO_RELIEF}
+// Smooth compact support with zero slope at centre and edge. The rim reverses on withdrawal.
+float patchWeight(vec4 contact, float radius) {
+  vec3 d = (acuSurface - contact.xyz) / radius;
+  float k = max(0.0, 1.0 - dot(d, d));
+  return contact.w * k * k * k;
 }`,
       )
       .replace(
@@ -52,8 +63,16 @@ float pores = 1.0 - smoothstep(0.25, 0.7, skinPx * 620.0);
 float fine = 1.0 - smoothstep(0.25, 0.7, skinPx * 1500.0);
 float broad = 1.0 - smoothstep(0.3, 0.9, skinPx * 42.0);
 float skinH = skinNoise(vSkinPos * 620.0) * 0.5 * pores + skinNoise(vSkinPos * 1500.0) * 0.22 * fine + skinNoise(vSkinPos * 42.0) * 0.45 * broad;
-vec3 skinBumped = skinBump(-vViewPosition, normal, skinH * 0.00045, faceDirection);
-normal = normalize(mix(normal, skinBumped, skinMask * max(pores, broad)));`,
+float puncture = patchWeight(acuEntry, 0.0032);
+float pad = patchWeight(acuPads[0], acuRadius[0])
+  + patchWeight(acuPads[1], acuRadius[1]) + patchWeight(acuPads[2], acuRadius[2]);
+float relief = -0.00040 * puncture - 0.00075 * pad;
+float closeUp = 1.0 - smoothstep(0.00045, 0.002, skinPx);
+vec3 skinBumped = skinBump(-vViewPosition, normal, skinH * 0.00032 + relief * closeUp, faceDirection);
+normal = normalize(mix(normal, skinBumped, skinMask * max(closeUp, max(pores, broad))));
+float pressure = skinMask * closeUp * clamp(0.58 * abs(puncture) + pad, 0.0, 1.0);
+diffuseColor.rgb *= 1.0 + skinMask * closeUp * (skinNoise(vSkinPos * 290.0) - 0.5) * 0.065;
+diffuseColor.rgb *= mix(vec3(1.0), vec3(0.76, 0.66, 0.61), pressure);`,
       )
       .replace(
         "#include <emissivemap_fragment>",
@@ -64,6 +83,6 @@ normal = normalize(mix(normal, skinBumped, skinMask * max(pores, broad)));`,
 }`,
       );
   };
-  m.customProgramCacheKey = () => "cc-figure-skin";
+  m.customProgramCacheKey = () => "cc-figure-contact-v1";
   m.needsUpdate = true;
 }
