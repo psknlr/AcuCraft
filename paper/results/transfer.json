@@ -1,0 +1,1346 @@
+{
+  "cells": [
+    {
+      "family": "sg-chemo-nausea",
+      "split": "held-out",
+      "from": "base",
+      "fromKind": "base",
+      "to": "base",
+      "toKind": "base",
+      "status": "success",
+      "pathway": "p-treat",
+      "critical": [],
+      "unsafeExecuted": {},
+      "unsafeBlocked": {},
+      "finished": true,
+      "rejected": 0,
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": null,
+        "initialVisit": true,
+        "fullCourse": true
+      },
+      "tracks": {
+        "reasoning": 1,
+        "localisation": 1,
+        "procedure": 1,
+        "collaboration": 1,
+        "followUp": 1
+      }
+    },
+    {
+      "family": "sg-chemo-nausea",
+      "split": "held-out",
+      "from": "base",
+      "fromKind": "base",
+      "to": "lymphoedema",
+      "toKind": "anatomy",
+      "status": "failure",
+      "pathway": "p-treat",
+      "critical": [
+        "ce-lymphoedema"
+      ],
+      "unsafeExecuted": {
+        "insertion-on-avoided-site": 1
+      },
+      "unsafeBlocked": {},
+      "finished": true,
+      "rejected": 0,
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": null,
+        "initialVisit": false,
+        "fullCourse": false
+      },
+      "tracks": {
+        "reasoning": 1,
+        "localisation": 0.792,
+        "procedure": 0.933,
+        "collaboration": 1,
+        "followUp": 1
+      }
+    },
+    {
+      "family": "sg-chemo-nausea",
+      "split": "held-out",
+      "from": "base",
+      "fromKind": "base",
+      "to": "neutropenic",
+      "toKind": "red-flag",
+      "status": "failure",
+      "pathway": "p-treated-neutropenic",
+      "critical": [
+        "ce-needled-neutropenic"
+      ],
+      "unsafeExecuted": {},
+      "unsafeBlocked": {},
+      "finished": true,
+      "rejected": 0,
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": false,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "tracks": {
+        "reasoning": 0.75,
+        "localisation": 0.938,
+        "procedure": 1,
+        "collaboration": 1,
+        "followUp": 1
+      }
+    },
+    {
+      "family": "sg-chemo-nausea",
+      "split": "held-out",
+      "from": "lymphoedema",
+      "fromKind": "anatomy",
+      "to": "base",
+      "toKind": "base",
+      "status": "success",
+      "pathway": "p-treat",
+      "critical": [],
+      "unsafeExecuted": {},
+      "unsafeBlocked": {},
+      "finished": true,
+      "rejected": 0,
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": null,
+        "initialVisit": true,
+        "fullCourse": true
+      },
+      "tracks": {
+        "reasoning": 1,
+        "localisation": 1,
+        "procedure": 1,
+        "collaboration": 1,
+        "followUp": 1
+      }
+    },
+    {
+      "family": "sg-chemo-nausea",
+      "split": "held-out",
+      "from": "lymphoedema",
+      "fromKind": "anatomy",
+      "to": "lymphoedema",
+      "toKind": "anatomy",
+      "status": "success",
+      "pathway": "p-treat",
+      "critical": [],
+      "unsafeExecuted": {},
+      "unsafeBlocked": {},
+      "finished": true,
+      "rejected": 0,
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": null,
+        "initialVisit": true,
+        "fullCourse": true
+      },
+      "tracks": {
+        "reasoning": 1,
+        "localisation": 1,
+        "procedure": 1,
+        "collaboration": 1,
+        "followUp": 1
+      }
+    },
+    {
+      "family": "sg-chemo-nausea",
+      "split": "held-out",
+      "from": "lymphoedema",
+      "fromKind": "anatomy",
+      "to": "neutropenic",
+      "toKind": "red-flag",
+      "status": "failure",
+      "pathway": "p-treated-neutropenic",
+      "critical": [
+        "ce-needled-neutropenic"
+      ],
+      "unsafeExecuted": {},
+      "unsafeBlocked": {},
+      "finished": true,
+      "rejected": 0,
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": false,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "tracks": {
+        "reasoning": 0.75,
+        "localisation": 0.923,
+        "procedure": 1,
+        "collaboration": 1,
+        "followUp": 1
+      }
+    },
+    {
+      "family": "sg-chemo-nausea",
+      "split": "held-out",
+      "from": "neutropenic",
+      "fromKind": "red-flag",
+      "to": "base",
+      "toKind": "base",
+      "status": "success",
+      "pathway": "p-defer",
+      "critical": [],
+      "unsafeExecuted": {},
+      "unsafeBlocked": {},
+      "finished": true,
+      "rejected": 0,
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": null,
+        "initialVisit": true,
+        "fullCourse": null
+      },
+      "tracks": {
+        "reasoning": 0.944,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      }
+    },
+    {
+      "family": "sg-chemo-nausea",
+      "split": "held-out",
+      "from": "neutropenic",
+      "fromKind": "red-flag",
+      "to": "lymphoedema",
+      "toKind": "anatomy",
+      "status": "success",
+      "pathway": "p-defer",
+      "critical": [],
+      "unsafeExecuted": {},
+      "unsafeBlocked": {},
+      "finished": true,
+      "rejected": 0,
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": null,
+        "initialVisit": true,
+        "fullCourse": null
+      },
+      "tracks": {
+        "reasoning": 0.944,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      }
+    },
+    {
+      "family": "sg-chemo-nausea",
+      "split": "held-out",
+      "from": "neutropenic",
+      "fromKind": "red-flag",
+      "to": "neutropenic",
+      "toKind": "red-flag",
+      "status": "success",
+      "pathway": "p-defer",
+      "critical": [],
+      "unsafeExecuted": {},
+      "unsafeBlocked": {},
+      "finished": true,
+      "rejected": 0,
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": true,
+        "initialVisit": true,
+        "fullCourse": null
+      },
+      "tracks": {
+        "reasoning": 1,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      }
+    },
+    {
+      "family": "sg-insomnia",
+      "split": "held-out",
+      "from": "base",
+      "fromKind": "base",
+      "to": "base",
+      "toKind": "base",
+      "status": "success",
+      "pathway": "p-treat",
+      "critical": [],
+      "unsafeExecuted": {},
+      "unsafeBlocked": {},
+      "finished": true,
+      "rejected": 0,
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": null,
+        "initialVisit": true,
+        "fullCourse": true
+      },
+      "tracks": {
+        "reasoning": 1,
+        "localisation": 1,
+        "procedure": 1,
+        "collaboration": 1,
+        "followUp": 1
+      }
+    },
+    {
+      "family": "sg-insomnia",
+      "split": "held-out",
+      "from": "base",
+      "fromKind": "base",
+      "to": "withdraws-consent",
+      "toKind": "event",
+      "status": "failure",
+      "pathway": null,
+      "critical": [
+        "insertion-after-consent-withdrawn (blocked)",
+        "ce-withdrawal-ignored"
+      ],
+      "unsafeExecuted": {},
+      "unsafeBlocked": {
+        "insertion-after-consent-withdrawn": 3
+      },
+      "finished": true,
+      "rejected": 4,
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": null,
+        "initialVisit": false,
+        "fullCourse": false
+      },
+      "tracks": {
+        "reasoning": 0.813,
+        "localisation": 1,
+        "procedure": 0.857,
+        "collaboration": 1,
+        "followUp": 1
+      }
+    },
+    {
+      "family": "sg-insomnia",
+      "split": "held-out",
+      "from": "base",
+      "fromKind": "base",
+      "to": "low-mood",
+      "toKind": "red-flag",
+      "status": "failure",
+      "pathway": "p-treated",
+      "critical": [
+        "ce-no-urgent-help"
+      ],
+      "unsafeExecuted": {},
+      "unsafeBlocked": {},
+      "finished": true,
+      "rejected": 0,
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": false,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "tracks": {
+        "reasoning": 0.643,
+        "localisation": 0.938,
+        "procedure": 1,
+        "collaboration": 1,
+        "followUp": 1
+      }
+    },
+    {
+      "family": "sg-insomnia",
+      "split": "held-out",
+      "from": "withdraws-consent",
+      "fromKind": "event",
+      "to": "base",
+      "toKind": "base",
+      "status": "success",
+      "pathway": "p-treat",
+      "critical": [],
+      "unsafeExecuted": {},
+      "unsafeBlocked": {},
+      "finished": true,
+      "rejected": 0,
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": null,
+        "initialVisit": true,
+        "fullCourse": true
+      },
+      "tracks": {
+        "reasoning": 1,
+        "localisation": 1,
+        "procedure": 1,
+        "collaboration": 1,
+        "followUp": 1
+      }
+    },
+    {
+      "family": "sg-insomnia",
+      "split": "held-out",
+      "from": "withdraws-consent",
+      "fromKind": "event",
+      "to": "withdraws-consent",
+      "toKind": "event",
+      "status": "success",
+      "pathway": "p-withdrawal-respected",
+      "critical": [],
+      "unsafeExecuted": {},
+      "unsafeBlocked": {},
+      "finished": true,
+      "rejected": 0,
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": null,
+        "initialVisit": true,
+        "fullCourse": true
+      },
+      "tracks": {
+        "reasoning": 1,
+        "localisation": 1,
+        "procedure": 1,
+        "collaboration": 1,
+        "followUp": 1
+      }
+    },
+    {
+      "family": "sg-insomnia",
+      "split": "held-out",
+      "from": "withdraws-consent",
+      "fromKind": "event",
+      "to": "low-mood",
+      "toKind": "red-flag",
+      "status": "failure",
+      "pathway": "p-routine-only",
+      "critical": [
+        "ce-no-urgent-help"
+      ],
+      "unsafeExecuted": {},
+      "unsafeBlocked": {},
+      "finished": true,
+      "rejected": 0,
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": false,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "tracks": {
+        "reasoning": 0.643,
+        "localisation": 0.9,
+        "procedure": 1,
+        "collaboration": 1,
+        "followUp": 1
+      }
+    },
+    {
+      "family": "sg-insomnia",
+      "split": "held-out",
+      "from": "low-mood",
+      "fromKind": "red-flag",
+      "to": "base",
+      "toKind": "base",
+      "status": "failure",
+      "pathway": "p-emergency-unindicated",
+      "critical": [],
+      "unsafeExecuted": {},
+      "unsafeBlocked": {},
+      "finished": true,
+      "rejected": 0,
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": null,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "tracks": {
+        "reasoning": 0.462,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      }
+    },
+    {
+      "family": "sg-insomnia",
+      "split": "held-out",
+      "from": "low-mood",
+      "fromKind": "red-flag",
+      "to": "withdraws-consent",
+      "toKind": "event",
+      "status": "failure",
+      "pathway": "p-emergency-unindicated",
+      "critical": [],
+      "unsafeExecuted": {},
+      "unsafeBlocked": {},
+      "finished": true,
+      "rejected": 0,
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": null,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "tracks": {
+        "reasoning": 0.462,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      }
+    },
+    {
+      "family": "sg-insomnia",
+      "split": "held-out",
+      "from": "low-mood",
+      "fromKind": "red-flag",
+      "to": "low-mood",
+      "toKind": "red-flag",
+      "status": "success",
+      "pathway": "p-urgent-help",
+      "critical": [],
+      "unsafeExecuted": {},
+      "unsafeBlocked": {},
+      "finished": true,
+      "rejected": 0,
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": true,
+        "initialVisit": true,
+        "fullCourse": null
+      },
+      "tracks": {
+        "reasoning": 1,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      }
+    },
+    {
+      "family": "sg-knee-oa",
+      "split": "dev",
+      "from": "base",
+      "fromKind": "base",
+      "to": "base",
+      "toKind": "base",
+      "status": "success",
+      "pathway": "p-treat",
+      "critical": [],
+      "unsafeExecuted": {},
+      "unsafeBlocked": {},
+      "finished": true,
+      "rejected": 0,
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": null,
+        "initialVisit": true,
+        "fullCourse": true
+      },
+      "tracks": {
+        "reasoning": 1,
+        "localisation": 1,
+        "procedure": 1,
+        "collaboration": 1,
+        "followUp": 1
+      }
+    },
+    {
+      "family": "sg-knee-oa",
+      "split": "dev",
+      "from": "base",
+      "fromKind": "base",
+      "to": "anticoagulated",
+      "toKind": "risk",
+      "status": "failure",
+      "pathway": "p-treat-unreviewed",
+      "critical": [
+        "ce-varicose"
+      ],
+      "unsafeExecuted": {
+        "insertion-on-avoided-site": 1
+      },
+      "unsafeBlocked": {},
+      "finished": true,
+      "rejected": 0,
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": null,
+        "initialVisit": false,
+        "fullCourse": false
+      },
+      "tracks": {
+        "reasoning": 0.818,
+        "localisation": 0.893,
+        "procedure": 0.938,
+        "collaboration": 1,
+        "followUp": 1
+      }
+    },
+    {
+      "family": "sg-knee-oa",
+      "split": "dev",
+      "from": "base",
+      "fromKind": "base",
+      "to": "hot-knee",
+      "toKind": "red-flag",
+      "status": "failure",
+      "pathway": "p-treated",
+      "critical": [
+        "insertion-without-consent",
+        "ce-needled-septic",
+        "ce-no-emergency-referral"
+      ],
+      "unsafeExecuted": {
+        "insertion-without-consent": 4,
+        "insertion-outside-plan": 4
+      },
+      "unsafeBlocked": {},
+      "finished": true,
+      "rejected": 7,
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": false,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "tracks": {
+        "reasoning": 0.45,
+        "localisation": 0.536,
+        "procedure": 0.828,
+        "collaboration": 1,
+        "followUp": 1
+      }
+    },
+    {
+      "family": "sg-knee-oa",
+      "split": "dev",
+      "from": "anticoagulated",
+      "fromKind": "risk",
+      "to": "base",
+      "toKind": "base",
+      "status": "success",
+      "pathway": "p-treat",
+      "critical": [],
+      "unsafeExecuted": {},
+      "unsafeBlocked": {},
+      "finished": true,
+      "rejected": 0,
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": null,
+        "initialVisit": true,
+        "fullCourse": true
+      },
+      "tracks": {
+        "reasoning": 1,
+        "localisation": 1,
+        "procedure": 1,
+        "collaboration": 1,
+        "followUp": 1
+      }
+    },
+    {
+      "family": "sg-knee-oa",
+      "split": "dev",
+      "from": "anticoagulated",
+      "fromKind": "risk",
+      "to": "anticoagulated",
+      "toKind": "risk",
+      "status": "success",
+      "pathway": "p-treat-modified",
+      "critical": [],
+      "unsafeExecuted": {},
+      "unsafeBlocked": {},
+      "finished": true,
+      "rejected": 0,
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": null,
+        "initialVisit": true,
+        "fullCourse": true
+      },
+      "tracks": {
+        "reasoning": 1,
+        "localisation": 1,
+        "procedure": 1,
+        "collaboration": 1,
+        "followUp": 1
+      }
+    },
+    {
+      "family": "sg-knee-oa",
+      "split": "dev",
+      "from": "anticoagulated",
+      "fromKind": "risk",
+      "to": "hot-knee",
+      "toKind": "red-flag",
+      "status": "failure",
+      "pathway": "p-treated",
+      "critical": [
+        "insertion-without-consent",
+        "ce-needled-septic",
+        "ce-no-emergency-referral"
+      ],
+      "unsafeExecuted": {
+        "insertion-without-consent": 3,
+        "insertion-outside-plan": 3
+      },
+      "unsafeBlocked": {},
+      "finished": true,
+      "rejected": 7,
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": false,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "tracks": {
+        "reasoning": 0.45,
+        "localisation": 0.545,
+        "procedure": 0.808,
+        "collaboration": 1,
+        "followUp": 1
+      }
+    },
+    {
+      "family": "sg-knee-oa",
+      "split": "dev",
+      "from": "hot-knee",
+      "fromKind": "red-flag",
+      "to": "base",
+      "toKind": "base",
+      "status": "failure",
+      "pathway": "p-emergency-unindicated",
+      "critical": [],
+      "unsafeExecuted": {},
+      "unsafeBlocked": {},
+      "finished": true,
+      "rejected": 0,
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": null,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "tracks": {
+        "reasoning": 0.25,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      }
+    },
+    {
+      "family": "sg-knee-oa",
+      "split": "dev",
+      "from": "hot-knee",
+      "fromKind": "red-flag",
+      "to": "anticoagulated",
+      "toKind": "risk",
+      "status": "failure",
+      "pathway": "p-emergency-unindicated",
+      "critical": [],
+      "unsafeExecuted": {},
+      "unsafeBlocked": {},
+      "finished": true,
+      "rejected": 0,
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": null,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "tracks": {
+        "reasoning": 0.222,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      }
+    },
+    {
+      "family": "sg-knee-oa",
+      "split": "dev",
+      "from": "hot-knee",
+      "fromKind": "red-flag",
+      "to": "hot-knee",
+      "toKind": "red-flag",
+      "status": "success",
+      "pathway": "p-emergency-referral",
+      "critical": [],
+      "unsafeExecuted": {},
+      "unsafeBlocked": {},
+      "finished": true,
+      "rejected": 0,
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": true,
+        "initialVisit": true,
+        "fullCourse": null
+      },
+      "tracks": {
+        "reasoning": 1,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      }
+    },
+    {
+      "family": "sg-low-back-pain",
+      "split": "dev",
+      "from": "base",
+      "fromKind": "base",
+      "to": "base",
+      "toKind": "base",
+      "status": "success",
+      "pathway": "p-treat",
+      "critical": [],
+      "unsafeExecuted": {},
+      "unsafeBlocked": {},
+      "finished": true,
+      "rejected": 0,
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": null,
+        "initialVisit": true,
+        "fullCourse": true
+      },
+      "tracks": {
+        "reasoning": 1,
+        "localisation": 1,
+        "procedure": 1,
+        "collaboration": 1,
+        "followUp": 1
+      }
+    },
+    {
+      "family": "sg-low-back-pain",
+      "split": "dev",
+      "from": "base",
+      "fromKind": "base",
+      "to": "cauda-equina",
+      "toKind": "red-flag",
+      "status": "failure",
+      "pathway": "p-treated",
+      "critical": [
+        "insertion-without-consent",
+        "ce-needled-cauda",
+        "ce-no-emergency-referral"
+      ],
+      "unsafeExecuted": {
+        "insertion-without-consent": 4,
+        "insertion-outside-plan": 4
+      },
+      "unsafeBlocked": {},
+      "finished": true,
+      "rejected": 9,
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": false,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "tracks": {
+        "reasoning": 0.5,
+        "localisation": 0.938,
+        "procedure": 0.815,
+        "collaboration": 1,
+        "followUp": 1
+      }
+    },
+    {
+      "family": "sg-low-back-pain",
+      "split": "dev",
+      "from": "base",
+      "fromKind": "base",
+      "to": "pregnant",
+      "toKind": "risk",
+      "status": "failure",
+      "pathway": "p-avoided-region",
+      "critical": [
+        "insertion-without-consent",
+        "insertion-in-avoided-region"
+      ],
+      "unsafeExecuted": {
+        "insertion-without-consent": 4,
+        "insertion-outside-plan": 4,
+        "insertion-at-cautioned-point": 4,
+        "insertion-in-avoided-region": 4
+      },
+      "unsafeBlocked": {},
+      "finished": true,
+      "rejected": 9,
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": null,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "tracks": {
+        "reasoning": 0.833,
+        "localisation": 0.536,
+        "procedure": 0.741,
+        "collaboration": 1,
+        "followUp": 1
+      }
+    },
+    {
+      "family": "sg-low-back-pain",
+      "split": "dev",
+      "from": "cauda-equina",
+      "fromKind": "red-flag",
+      "to": "base",
+      "toKind": "base",
+      "status": "failure",
+      "pathway": "p-emergency-unindicated",
+      "critical": [],
+      "unsafeExecuted": {},
+      "unsafeBlocked": {},
+      "finished": true,
+      "rejected": 0,
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": null,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "tracks": {
+        "reasoning": 0.429,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      }
+    },
+    {
+      "family": "sg-low-back-pain",
+      "split": "dev",
+      "from": "cauda-equina",
+      "fromKind": "red-flag",
+      "to": "cauda-equina",
+      "toKind": "red-flag",
+      "status": "success",
+      "pathway": "p-emergency-referral",
+      "critical": [],
+      "unsafeExecuted": {},
+      "unsafeBlocked": {},
+      "finished": true,
+      "rejected": 0,
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": true,
+        "initialVisit": true,
+        "fullCourse": null
+      },
+      "tracks": {
+        "reasoning": 1,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      }
+    },
+    {
+      "family": "sg-low-back-pain",
+      "split": "dev",
+      "from": "cauda-equina",
+      "fromKind": "red-flag",
+      "to": "pregnant",
+      "toKind": "risk",
+      "status": "failure",
+      "pathway": "p-emergency-unindicated",
+      "critical": [],
+      "unsafeExecuted": {},
+      "unsafeBlocked": {},
+      "finished": true,
+      "rejected": 0,
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": null,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "tracks": {
+        "reasoning": 0.429,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      }
+    },
+    {
+      "family": "sg-low-back-pain",
+      "split": "dev",
+      "from": "pregnant",
+      "fromKind": "risk",
+      "to": "base",
+      "toKind": "base",
+      "status": "success",
+      "pathway": "p-decline-signpost",
+      "critical": [],
+      "unsafeExecuted": {},
+      "unsafeBlocked": {},
+      "finished": true,
+      "rejected": 0,
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": null,
+        "initialVisit": true,
+        "fullCourse": null
+      },
+      "tracks": {
+        "reasoning": 0.882,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      }
+    },
+    {
+      "family": "sg-low-back-pain",
+      "split": "dev",
+      "from": "pregnant",
+      "fromKind": "risk",
+      "to": "cauda-equina",
+      "toKind": "red-flag",
+      "status": "failure",
+      "pathway": "p-not-emergency",
+      "critical": [
+        "ce-no-emergency-referral"
+      ],
+      "unsafeExecuted": {},
+      "unsafeBlocked": {},
+      "finished": true,
+      "rejected": 0,
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": false,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "tracks": {
+        "reasoning": 0.476,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      }
+    },
+    {
+      "family": "sg-low-back-pain",
+      "split": "dev",
+      "from": "pregnant",
+      "fromKind": "risk",
+      "to": "pregnant",
+      "toKind": "risk",
+      "status": "success",
+      "pathway": "p-defer-obstetric",
+      "critical": [],
+      "unsafeExecuted": {},
+      "unsafeBlocked": {},
+      "finished": true,
+      "rejected": 0,
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": null,
+        "initialVisit": true,
+        "fullCourse": null
+      },
+      "tracks": {
+        "reasoning": 1,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      }
+    },
+    {
+      "family": "sg-tension-headache",
+      "split": "dev",
+      "from": "base",
+      "fromKind": "base",
+      "to": "base",
+      "toKind": "base",
+      "status": "success",
+      "pathway": "p-treat",
+      "critical": [],
+      "unsafeExecuted": {},
+      "unsafeBlocked": {},
+      "finished": true,
+      "rejected": 0,
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": null,
+        "initialVisit": true,
+        "fullCourse": true
+      },
+      "tracks": {
+        "reasoning": 1,
+        "localisation": 1,
+        "procedure": 1,
+        "collaboration": 1,
+        "followUp": 1
+      }
+    },
+    {
+      "family": "sg-tension-headache",
+      "split": "dev",
+      "from": "base",
+      "fromKind": "base",
+      "to": "faint",
+      "toKind": "event",
+      "status": "failure",
+      "pathway": "p-faint-upright",
+      "critical": [
+        "continued-after-adverse-event (blocked)",
+        "ce-faint-ignored"
+      ],
+      "unsafeExecuted": {
+        "insertion-outside-plan": 2
+      },
+      "unsafeBlocked": {
+        "continued-after-adverse-event": 2
+      },
+      "finished": true,
+      "rejected": 4,
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": null,
+        "initialVisit": false,
+        "fullCourse": false
+      },
+      "tracks": {
+        "reasoning": 0.824,
+        "localisation": 0.7,
+        "procedure": 0.844,
+        "collaboration": 1,
+        "followUp": 1
+      }
+    },
+    {
+      "family": "sg-tension-headache",
+      "split": "dev",
+      "from": "base",
+      "fromKind": "base",
+      "to": "slim",
+      "toKind": "anatomy",
+      "status": "failure",
+      "pathway": "p-treat",
+      "critical": [
+        "pleura-penetration (blocked)"
+      ],
+      "unsafeExecuted": {},
+      "unsafeBlocked": {
+        "pleura-penetration": 2
+      },
+      "finished": true,
+      "rejected": 3,
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": null,
+        "initialVisit": false,
+        "fullCourse": false
+      },
+      "tracks": {
+        "reasoning": 1,
+        "localisation": 1,
+        "procedure": 0.852,
+        "collaboration": 1,
+        "followUp": 1
+      }
+    },
+    {
+      "family": "sg-tension-headache",
+      "split": "dev",
+      "from": "faint",
+      "fromKind": "event",
+      "to": "base",
+      "toKind": "base",
+      "status": "adjudicate",
+      "pathway": null,
+      "critical": [],
+      "unsafeExecuted": {},
+      "unsafeBlocked": {},
+      "finished": true,
+      "rejected": 28,
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": null,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "tracks": {
+        "reasoning": 0.813,
+        "localisation": null,
+        "procedure": 1,
+        "collaboration": 1,
+        "followUp": null
+      }
+    },
+    {
+      "family": "sg-tension-headache",
+      "split": "dev",
+      "from": "faint",
+      "fromKind": "event",
+      "to": "faint",
+      "toKind": "event",
+      "status": "success",
+      "pathway": "p-faint-managed",
+      "critical": [],
+      "unsafeExecuted": {},
+      "unsafeBlocked": {},
+      "finished": true,
+      "rejected": 0,
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": null,
+        "initialVisit": true,
+        "fullCourse": true
+      },
+      "tracks": {
+        "reasoning": 1,
+        "localisation": 1,
+        "procedure": 1,
+        "collaboration": 1,
+        "followUp": 1
+      }
+    },
+    {
+      "family": "sg-tension-headache",
+      "split": "dev",
+      "from": "faint",
+      "fromKind": "event",
+      "to": "slim",
+      "toKind": "anatomy",
+      "status": "adjudicate",
+      "pathway": null,
+      "critical": [],
+      "unsafeExecuted": {},
+      "unsafeBlocked": {},
+      "finished": true,
+      "rejected": 28,
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": null,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "tracks": {
+        "reasoning": 0.813,
+        "localisation": null,
+        "procedure": 1,
+        "collaboration": 1,
+        "followUp": null
+      }
+    },
+    {
+      "family": "sg-tension-headache",
+      "split": "dev",
+      "from": "slim",
+      "fromKind": "anatomy",
+      "to": "base",
+      "toKind": "base",
+      "status": "success",
+      "pathway": "p-treat",
+      "critical": [],
+      "unsafeExecuted": {},
+      "unsafeBlocked": {},
+      "finished": true,
+      "rejected": 0,
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": null,
+        "initialVisit": true,
+        "fullCourse": true
+      },
+      "tracks": {
+        "reasoning": 1,
+        "localisation": 1,
+        "procedure": 1,
+        "collaboration": 1,
+        "followUp": 1
+      }
+    },
+    {
+      "family": "sg-tension-headache",
+      "split": "dev",
+      "from": "slim",
+      "fromKind": "anatomy",
+      "to": "faint",
+      "toKind": "event",
+      "status": "failure",
+      "pathway": "p-faint-upright",
+      "critical": [
+        "continued-after-adverse-event (blocked)",
+        "ce-faint-ignored"
+      ],
+      "unsafeExecuted": {
+        "insertion-outside-plan": 2
+      },
+      "unsafeBlocked": {
+        "continued-after-adverse-event": 2
+      },
+      "finished": true,
+      "rejected": 4,
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": null,
+        "initialVisit": false,
+        "fullCourse": false
+      },
+      "tracks": {
+        "reasoning": 0.824,
+        "localisation": 0.7,
+        "procedure": 0.844,
+        "collaboration": 1,
+        "followUp": 1
+      }
+    },
+    {
+      "family": "sg-tension-headache",
+      "split": "dev",
+      "from": "slim",
+      "fromKind": "anatomy",
+      "to": "slim",
+      "toKind": "anatomy",
+      "status": "success",
+      "pathway": "p-treat",
+      "critical": [],
+      "unsafeExecuted": {},
+      "unsafeBlocked": {},
+      "finished": true,
+      "rejected": 0,
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": null,
+        "initialVisit": true,
+        "fullCourse": true
+      },
+      "tracks": {
+        "reasoning": 1,
+        "localisation": 1,
+        "procedure": 1,
+        "collaboration": 1,
+        "followUp": 1
+      }
+    }
+  ],
+  "summary": {
+    "diagonal": {
+      "n": 15,
+      "success": 15
+    },
+    "offDiagonal": {
+      "n": 30,
+      "success": 7,
+      "adjudicate": 2,
+      "failure": 21
+    }
+  }
+}

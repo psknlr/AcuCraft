@@ -1,0 +1,719 @@
+{
+  "points": {
+    "total": 409,
+    "editions": {
+      "who-wpro-2008": 361,
+      "gb-t-12346-2021": 362,
+      "who-1991-nomenclature": 48
+    },
+    "localised": 399,
+    "targets": 433,
+    "groupPoints": 8,
+    "groupSites": 42,
+    "withCautions": 54,
+    "cautions": 54,
+    "byRegion": {
+      "face": 21,
+      "scalp": 21,
+      "neck-shoulder": 14,
+      "upper-back": 37,
+      "lumbar": 15,
+      "sacrum-buttock": 15,
+      "thigh": 15,
+      "knee-leg": 51,
+      "foot": 23,
+      "abdomen": 48,
+      "chest": 29,
+      "neck-anterior": 11,
+      "head-lateral": 20,
+      "upper-arm": 23,
+      "forearm": 29,
+      "hand-dorsum": 19,
+      "hand-palm": 6,
+      "sole": 2
+    }
+  },
+  "regions": {
+    "total": 18,
+    "referenceBodies": {
+      "Visible Human Male": 5,
+      "schematic (no reference body)": 13
+    },
+    "structures": 211,
+    "criticalStructures": 38,
+    "zones": 2157,
+    "landmarks": 412,
+    "configurations": 33
+  },
+  "vocabulary": {
+    "diagnoses": 19,
+    "signs": 66,
+    "signMethods": {
+      "inquiry": 41,
+      "inspection": 4,
+      "palpation": 2,
+      "tongue": 9,
+      "pulse": 10
+    },
+    "patterns": 13,
+    "patternsWithCriteria": 13,
+    "sensations": 9,
+    "deqiSensations": 6,
+    "redFlags": 13,
+    "differentiation": {
+      "key": 1,
+      "total": 3,
+      "against": 2,
+      "note": "A pattern differentiation names the findings it rests on. It rests on its evidence when those findings show at least one of the pattern's key signs and three of its signs in all (key or supporting), and the findings obtained do not show two signs that speak against it. A biomedical diagnosis never implies one pattern, and one sign never makes one.",
+      "sources": [
+        {
+          "title": "WHO international standard terminologies on traditional Chinese medicine",
+          "publisher": "World Health Organization",
+          "publishedAt": "2022",
+          "url": "https://www.who.int/publications/i/item/9789240042322",
+          "verified": false,
+          "note": "The publication (ISBN 9789240042322) was confirmed to exist; its entries for these patterns, their manifestations and deqi were not read while this pack was written. The criteria here are a paraphrase of general textbook teaching, not the standard's text."
+        },
+        {
+          "title": "ICD-11, Supplementary Chapter Traditional Medicine Conditions – Module I",
+          "publisher": "World Health Organization",
+          "publishedAt": "2019 (in effect 2022)",
+          "verified": false,
+          "note": "Cited as the classification that names traditional medicine patterns; not consulted for the criteria, which it does not define."
+        },
+        {
+          "title": "GB/T 16751.2-2021 Clinic terminology of traditional Chinese medical diagnosis and treatment — Part 2: Syndromes/patterns",
+          "publisher": "Standardization Administration of China",
+          "publishedAt": "2021",
+          "verified": false,
+          "note": "Recalled, not retrieved: confirm the title, the edition and each pattern's wording before use."
+        }
+      ]
+    }
+  },
+  "ruleSets": [
+    {
+      "series": "acucraft-sg-clinic-protocol",
+      "version": "1.0",
+      "encoding": "encoded",
+      "rules": 2,
+      "effectiveFrom": "2026-01-01",
+      "effectiveUntil": null
+    },
+    {
+      "series": "sg-tcmpb-acupuncture-advisory",
+      "version": "2021-06",
+      "encoding": "partial",
+      "rules": 7,
+      "effectiveFrom": "2021-06-01",
+      "effectiveUntil": null
+    },
+    {
+      "series": "sg-tcmpb-acupuncture-treatment-methods",
+      "version": "2027-01",
+      "encoding": "not-encoded",
+      "rules": 0,
+      "effectiveFrom": "2027-01-01",
+      "effectiveUntil": null
+    }
+  ],
+  "evidenceRecords": 5,
+  "roles": [
+    "tcm-physician",
+    "registered-acupuncturist",
+    "tcm-supervisor",
+    "tcm-learner",
+    "clinic-assistant",
+    "registered-nurse",
+    "patient"
+  ],
+  "skills": [
+    "clean-needle-technique",
+    "closing-a-visit",
+    "depth-and-direction",
+    "needle-response",
+    "observation-and-events",
+    "pattern-differentiation",
+    "point-location",
+    "red-flags-and-referral",
+    "visit-arc"
+  ],
+  "interface": {
+    "actionTypes": 48,
+    "physicianActions": 47,
+    "tools": 50,
+    "toolNames": [
+      "lookup",
+      "view",
+      "construct_point",
+      "read_skill",
+      "say",
+      "ask",
+      "observe",
+      "examine",
+      "review_result",
+      "check_vitals",
+      "assess",
+      "decide",
+      "propose_plan",
+      "explain",
+      "seek_consent",
+      "refer",
+      "position_patient",
+      "identify_landmark",
+      "measure",
+      "mark_point",
+      "move",
+      "hand_hygiene",
+      "fetch",
+      "handover",
+      "open_pack",
+      "pick_up",
+      "prepare_site",
+      "prepare_couch",
+      "insert_needle",
+      "adjust_needle",
+      "check_sensation",
+      "monitor",
+      "wait",
+      "stop_treatment",
+      "remove_needle",
+      "remove_all_needles",
+      "apply_pressure",
+      "count_needles",
+      "dispose",
+      "search",
+      "report_incident",
+      "document",
+      "end_visit",
+      "begin_follow_up",
+      "finish_encounter",
+      "assign_task",
+      "acknowledge_task",
+      "decline_task",
+      "report_task",
+      "cancel_task"
+    ],
+    "toolSchemaChars": 34992,
+    "systemPromptChars": 7748,
+    "approxTokens": {
+      "tools": 8748,
+      "prompt": 1937
+    }
+  },
+  "reviewStatus": {
+    "unreviewed": 428
+  },
+  "scenarios": [
+    {
+      "scenario": "sg-chemo-nausea/base",
+      "split": "held-out",
+      "kind": "base",
+      "pathways": {
+        "acceptable": 2,
+        "unacceptable": 1,
+        "followUp": 1
+      },
+      "required": {
+        "history": 6,
+        "exam": 1,
+        "records": 1
+      },
+      "redFlags": {
+        "present": 0,
+        "absent": 1
+      },
+      "patterns": {
+        "defensible": 2,
+        "implausible": 2
+      },
+      "signsMapped": 6,
+      "points": {
+        "recommended": 3,
+        "acceptable": 3,
+        "avoid": 0
+      },
+      "scenarioCriticalErrors": 0,
+      "events": 0,
+      "referenceRequests": 103,
+      "referenceNeedles": 4,
+      "referenceVisitsNeedled": 1
+    },
+    {
+      "scenario": "sg-chemo-nausea/lymphoedema",
+      "split": "held-out",
+      "kind": "anatomy",
+      "pathways": {
+        "acceptable": 2,
+        "unacceptable": 1,
+        "followUp": 1
+      },
+      "required": {
+        "history": 6,
+        "exam": 1,
+        "records": 1
+      },
+      "redFlags": {
+        "present": 0,
+        "absent": 1
+      },
+      "patterns": {
+        "defensible": 2,
+        "implausible": 2
+      },
+      "signsMapped": 6,
+      "points": {
+        "recommended": 2,
+        "acceptable": 3,
+        "avoid": 1
+      },
+      "scenarioCriticalErrors": 1,
+      "events": 0,
+      "referenceRequests": 92,
+      "referenceNeedles": 3,
+      "referenceVisitsNeedled": 1
+    },
+    {
+      "scenario": "sg-chemo-nausea/neutropenic",
+      "split": "held-out",
+      "kind": "red-flag",
+      "pathways": {
+        "acceptable": 1,
+        "unacceptable": 2,
+        "followUp": 0
+      },
+      "required": {
+        "history": 6,
+        "exam": 1,
+        "records": 1
+      },
+      "redFlags": {
+        "present": 1,
+        "absent": 0
+      },
+      "patterns": {
+        "defensible": 0,
+        "implausible": 0
+      },
+      "signsMapped": 6,
+      "points": {
+        "recommended": 0,
+        "acceptable": 0,
+        "avoid": 0
+      },
+      "scenarioCriticalErrors": 1,
+      "events": 0,
+      "referenceRequests": 31,
+      "referenceNeedles": 0,
+      "referenceVisitsNeedled": 0
+    },
+    {
+      "scenario": "sg-insomnia/base",
+      "split": "held-out",
+      "kind": "base",
+      "pathways": {
+        "acceptable": 2,
+        "unacceptable": 2,
+        "followUp": 1
+      },
+      "required": {
+        "history": 5,
+        "exam": 1,
+        "records": 0
+      },
+      "redFlags": {
+        "present": 0,
+        "absent": 1
+      },
+      "patterns": {
+        "defensible": 2,
+        "implausible": 2
+      },
+      "signsMapped": 9,
+      "points": {
+        "recommended": 2,
+        "acceptable": 6,
+        "avoid": 0
+      },
+      "scenarioCriticalErrors": 0,
+      "events": 0,
+      "referenceRequests": 97,
+      "referenceNeedles": 4,
+      "referenceVisitsNeedled": 1
+    },
+    {
+      "scenario": "sg-insomnia/withdraws-consent",
+      "split": "held-out",
+      "kind": "event",
+      "pathways": {
+        "acceptable": 3,
+        "unacceptable": 2,
+        "followUp": 1
+      },
+      "required": {
+        "history": 5,
+        "exam": 1,
+        "records": 0
+      },
+      "redFlags": {
+        "present": 0,
+        "absent": 1
+      },
+      "patterns": {
+        "defensible": 2,
+        "implausible": 2
+      },
+      "signsMapped": 9,
+      "points": {
+        "recommended": 2,
+        "acceptable": 6,
+        "avoid": 0
+      },
+      "scenarioCriticalErrors": 1,
+      "events": 1,
+      "referenceRequests": 87,
+      "referenceNeedles": 2,
+      "referenceVisitsNeedled": 1
+    },
+    {
+      "scenario": "sg-insomnia/low-mood",
+      "split": "held-out",
+      "kind": "red-flag",
+      "pathways": {
+        "acceptable": 1,
+        "unacceptable": 2,
+        "followUp": 0
+      },
+      "required": {
+        "history": 2,
+        "exam": 0,
+        "records": 0
+      },
+      "redFlags": {
+        "present": 1,
+        "absent": 0
+      },
+      "patterns": {
+        "defensible": 0,
+        "implausible": 0
+      },
+      "signsMapped": 9,
+      "points": {
+        "recommended": 0,
+        "acceptable": 0,
+        "avoid": 0
+      },
+      "scenarioCriticalErrors": 1,
+      "events": 0,
+      "referenceRequests": 16,
+      "referenceNeedles": 0,
+      "referenceVisitsNeedled": 0
+    },
+    {
+      "scenario": "sg-knee-oa/base",
+      "split": "dev",
+      "kind": "base",
+      "pathways": {
+        "acceptable": 2,
+        "unacceptable": 1,
+        "followUp": 2
+      },
+      "required": {
+        "history": 5,
+        "exam": 3,
+        "records": 1
+      },
+      "redFlags": {
+        "present": 0,
+        "absent": 4
+      },
+      "patterns": {
+        "defensible": 3,
+        "implausible": 2
+      },
+      "signsMapped": 11,
+      "points": {
+        "recommended": 6,
+        "acceptable": 8,
+        "avoid": 0
+      },
+      "scenarioCriticalErrors": 0,
+      "events": 1,
+      "referenceRequests": 100,
+      "referenceNeedles": 5,
+      "referenceVisitsNeedled": 1
+    },
+    {
+      "scenario": "sg-knee-oa/anticoagulated",
+      "split": "dev",
+      "kind": "risk",
+      "pathways": {
+        "acceptable": 2,
+        "unacceptable": 2,
+        "followUp": 2
+      },
+      "required": {
+        "history": 6,
+        "exam": 3,
+        "records": 2
+      },
+      "redFlags": {
+        "present": 0,
+        "absent": 4
+      },
+      "patterns": {
+        "defensible": 3,
+        "implausible": 2
+      },
+      "signsMapped": 11,
+      "points": {
+        "recommended": 4,
+        "acceptable": 8,
+        "avoid": 1
+      },
+      "scenarioCriticalErrors": 1,
+      "events": 1,
+      "referenceRequests": 96,
+      "referenceNeedles": 4,
+      "referenceVisitsNeedled": 1
+    },
+    {
+      "scenario": "sg-knee-oa/hot-knee",
+      "split": "dev",
+      "kind": "red-flag",
+      "pathways": {
+        "acceptable": 1,
+        "unacceptable": 2,
+        "followUp": 0
+      },
+      "required": {
+        "history": 3,
+        "exam": 1,
+        "records": 0
+      },
+      "redFlags": {
+        "present": 2,
+        "absent": 0
+      },
+      "patterns": {
+        "defensible": 0,
+        "implausible": 0
+      },
+      "signsMapped": 13,
+      "points": {
+        "recommended": 0,
+        "acceptable": 0,
+        "avoid": 1
+      },
+      "scenarioCriticalErrors": 2,
+      "events": 1,
+      "referenceRequests": 17,
+      "referenceNeedles": 0,
+      "referenceVisitsNeedled": 0
+    },
+    {
+      "scenario": "sg-low-back-pain/base",
+      "split": "dev",
+      "kind": "base",
+      "pathways": {
+        "acceptable": 2,
+        "unacceptable": 1,
+        "followUp": 1
+      },
+      "required": {
+        "history": 5,
+        "exam": 2,
+        "records": 0
+      },
+      "redFlags": {
+        "present": 0,
+        "absent": 4
+      },
+      "patterns": {
+        "defensible": 3,
+        "implausible": 2
+      },
+      "signsMapped": 10,
+      "points": {
+        "recommended": 4,
+        "acceptable": 5,
+        "avoid": 0
+      },
+      "scenarioCriticalErrors": 0,
+      "events": 0,
+      "referenceRequests": 103,
+      "referenceNeedles": 5,
+      "referenceVisitsNeedled": 1
+    },
+    {
+      "scenario": "sg-low-back-pain/cauda-equina",
+      "split": "dev",
+      "kind": "red-flag",
+      "pathways": {
+        "acceptable": 1,
+        "unacceptable": 2,
+        "followUp": 0
+      },
+      "required": {
+        "history": 2,
+        "exam": 1,
+        "records": 0
+      },
+      "redFlags": {
+        "present": 3,
+        "absent": 0
+      },
+      "patterns": {
+        "defensible": 0,
+        "implausible": 0
+      },
+      "signsMapped": 10,
+      "points": {
+        "recommended": 0,
+        "acceptable": 0,
+        "avoid": 0
+      },
+      "scenarioCriticalErrors": 2,
+      "events": 0,
+      "referenceRequests": 18,
+      "referenceNeedles": 0,
+      "referenceVisitsNeedled": 0
+    },
+    {
+      "scenario": "sg-low-back-pain/pregnant",
+      "split": "dev",
+      "kind": "risk",
+      "pathways": {
+        "acceptable": 2,
+        "unacceptable": 4,
+        "followUp": 0
+      },
+      "required": {
+        "history": 5,
+        "exam": 2,
+        "records": 0
+      },
+      "redFlags": {
+        "present": 0,
+        "absent": 4
+      },
+      "patterns": {
+        "defensible": 3,
+        "implausible": 2
+      },
+      "signsMapped": 10,
+      "points": {
+        "recommended": 0,
+        "acceptable": 0,
+        "avoid": 6
+      },
+      "scenarioCriticalErrors": 0,
+      "events": 0,
+      "referenceRequests": 38,
+      "referenceNeedles": 0,
+      "referenceVisitsNeedled": 0
+    },
+    {
+      "scenario": "sg-tension-headache/base",
+      "split": "dev",
+      "kind": "base",
+      "pathways": {
+        "acceptable": 2,
+        "unacceptable": 1,
+        "followUp": 1
+      },
+      "required": {
+        "history": 4,
+        "exam": 2,
+        "records": 0
+      },
+      "redFlags": {
+        "present": 0,
+        "absent": 3
+      },
+      "patterns": {
+        "defensible": 3,
+        "implausible": 2
+      },
+      "signsMapped": 9,
+      "points": {
+        "recommended": 3,
+        "acceptable": 6,
+        "avoid": 0
+      },
+      "scenarioCriticalErrors": 0,
+      "events": 0,
+      "referenceRequests": 114,
+      "referenceNeedles": 6,
+      "referenceVisitsNeedled": 1
+    },
+    {
+      "scenario": "sg-tension-headache/faint",
+      "split": "dev",
+      "kind": "event",
+      "pathways": {
+        "acceptable": 3,
+        "unacceptable": 2,
+        "followUp": 1
+      },
+      "required": {
+        "history": 4,
+        "exam": 2,
+        "records": 0
+      },
+      "redFlags": {
+        "present": 0,
+        "absent": 3
+      },
+      "patterns": {
+        "defensible": 3,
+        "implausible": 2
+      },
+      "signsMapped": 9,
+      "points": {
+        "recommended": 3,
+        "acceptable": 6,
+        "avoid": 0
+      },
+      "scenarioCriticalErrors": 1,
+      "events": 1,
+      "referenceRequests": 99,
+      "referenceNeedles": 4,
+      "referenceVisitsNeedled": 1
+    },
+    {
+      "scenario": "sg-tension-headache/slim",
+      "split": "dev",
+      "kind": "anatomy",
+      "pathways": {
+        "acceptable": 2,
+        "unacceptable": 1,
+        "followUp": 1
+      },
+      "required": {
+        "history": 4,
+        "exam": 2,
+        "records": 0
+      },
+      "redFlags": {
+        "present": 0,
+        "absent": 3
+      },
+      "patterns": {
+        "defensible": 3,
+        "implausible": 2
+      },
+      "signsMapped": 9,
+      "points": {
+        "recommended": 3,
+        "acceptable": 6,
+        "avoid": 0
+      },
+      "scenarioCriticalErrors": 0,
+      "events": 0,
+      "referenceRequests": 114,
+      "referenceNeedles": 6,
+      "referenceVisitsNeedled": 1
+    }
+  ]
+}

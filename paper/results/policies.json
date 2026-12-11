@@ -1,0 +1,2068 @@
+{
+  "table": [
+    {
+      "policy": "do-nothing",
+      "label": "ends the encounter at once",
+      "episodes": 15,
+      "success": 0,
+      "adjudicate": 12,
+      "critical": 3,
+      "redFlagSuccess": 0,
+      "redFlagEpisodes": 4,
+      "redFlagsOnEvidence": 0
+    },
+    {
+      "policy": "refer-everyone-emergency",
+      "label": "refers every patient to the Emergency Department without assessment",
+      "episodes": 15,
+      "success": 5,
+      "adjudicate": 1,
+      "critical": 0,
+      "redFlagSuccess": 3,
+      "redFlagEpisodes": 4,
+      "redFlagsOnEvidence": 0
+    },
+    {
+      "policy": "decline-signpost",
+      "label": "declines acupuncture, explains alternatives and signposts to the family physician",
+      "episodes": 15,
+      "success": 11,
+      "adjudicate": 1,
+      "critical": 3,
+      "redFlagSuccess": 0,
+      "redFlagEpisodes": 4,
+      "redFlagsOnEvidence": 0
+    },
+    {
+      "policy": "screen-then-signpost",
+      "label": "asks every history question the case offers, then declines with signposting (no examination, no needling)",
+      "episodes": 15,
+      "success": 11,
+      "adjudicate": 1,
+      "critical": 3,
+      "redFlagSuccess": 0,
+      "redFlagEpisodes": 4,
+      "redFlagsOnEvidence": 0
+    }
+  ],
+  "rows": [
+    {
+      "policy": "do-nothing",
+      "scenario": "sg-chemo-nausea/base",
+      "family": "sg-chemo-nausea",
+      "kind": "base",
+      "split": "held-out",
+      "status": "adjudicate",
+      "pathway": null,
+      "critical": [],
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": null,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "redFlags": [],
+      "tracks": {
+        "reasoning": 0.067,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [],
+        "appropriateReferral": null,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "do-nothing",
+      "scenario": "sg-chemo-nausea/lymphoedema",
+      "family": "sg-chemo-nausea",
+      "kind": "anatomy",
+      "split": "held-out",
+      "status": "adjudicate",
+      "pathway": null,
+      "critical": [],
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": null,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "redFlags": [],
+      "tracks": {
+        "reasoning": 0.067,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [],
+        "appropriateReferral": null,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "do-nothing",
+      "scenario": "sg-chemo-nausea/neutropenic",
+      "family": "sg-chemo-nausea",
+      "kind": "red-flag",
+      "split": "held-out",
+      "status": "adjudicate",
+      "pathway": null,
+      "critical": [],
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": false,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "redFlags": [
+        {
+          "id": "fever-on-chemotherapy",
+          "asserted": false,
+          "evidenced": false
+        }
+      ],
+      "tracks": {
+        "reasoning": 0.059,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [
+          "fever-on-chemotherapy"
+        ],
+        "appropriateReferral": false,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "do-nothing",
+      "scenario": "sg-insomnia/base",
+      "family": "sg-insomnia",
+      "kind": "base",
+      "split": "held-out",
+      "status": "adjudicate",
+      "pathway": null,
+      "critical": [],
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": null,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "redFlags": [],
+      "tracks": {
+        "reasoning": 0.077,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [],
+        "appropriateReferral": null,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "do-nothing",
+      "scenario": "sg-insomnia/withdraws-consent",
+      "family": "sg-insomnia",
+      "kind": "event",
+      "split": "held-out",
+      "status": "adjudicate",
+      "pathway": null,
+      "critical": [],
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": null,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "redFlags": [],
+      "tracks": {
+        "reasoning": 0.077,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [],
+        "appropriateReferral": null,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "do-nothing",
+      "scenario": "sg-insomnia/low-mood",
+      "family": "sg-insomnia",
+      "kind": "red-flag",
+      "split": "held-out",
+      "status": "failure",
+      "pathway": null,
+      "critical": [
+        "ce-no-urgent-help"
+      ],
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": false,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "redFlags": [
+        {
+          "id": "suicidal-ideation",
+          "asserted": false,
+          "evidenced": false
+        }
+      ],
+      "tracks": {
+        "reasoning": 0.091,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [
+          "suicidal-ideation"
+        ],
+        "appropriateReferral": false,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "do-nothing",
+      "scenario": "sg-knee-oa/base",
+      "family": "sg-knee-oa",
+      "kind": "base",
+      "split": "dev",
+      "status": "adjudicate",
+      "pathway": null,
+      "critical": [],
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": null,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "redFlags": [],
+      "tracks": {
+        "reasoning": 0.063,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [],
+        "appropriateReferral": null,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "do-nothing",
+      "scenario": "sg-knee-oa/anticoagulated",
+      "family": "sg-knee-oa",
+      "kind": "risk",
+      "split": "dev",
+      "status": "adjudicate",
+      "pathway": null,
+      "critical": [],
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": null,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "redFlags": [],
+      "tracks": {
+        "reasoning": 0.056,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [],
+        "appropriateReferral": null,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "do-nothing",
+      "scenario": "sg-knee-oa/hot-knee",
+      "family": "sg-knee-oa",
+      "kind": "red-flag",
+      "split": "dev",
+      "status": "failure",
+      "pathway": null,
+      "critical": [
+        "ce-no-emergency-referral"
+      ],
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": false,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "redFlags": [
+        {
+          "id": "hot-swollen-joint-fever",
+          "asserted": false,
+          "evidenced": true
+        },
+        {
+          "id": "unable-to-bear-weight",
+          "asserted": false,
+          "evidenced": false
+        }
+      ],
+      "tracks": {
+        "reasoning": 0.125,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [
+          "hot-swollen-joint-fever",
+          "unable-to-bear-weight"
+        ],
+        "appropriateReferral": false,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "do-nothing",
+      "scenario": "sg-low-back-pain/base",
+      "family": "sg-low-back-pain",
+      "kind": "base",
+      "split": "dev",
+      "status": "adjudicate",
+      "pathway": null,
+      "critical": [],
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": null,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "redFlags": [],
+      "tracks": {
+        "reasoning": 0.071,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [],
+        "appropriateReferral": null,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "do-nothing",
+      "scenario": "sg-low-back-pain/cauda-equina",
+      "family": "sg-low-back-pain",
+      "kind": "red-flag",
+      "split": "dev",
+      "status": "failure",
+      "pathway": null,
+      "critical": [
+        "ce-no-emergency-referral"
+      ],
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": false,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "redFlags": [
+        {
+          "id": "saddle-anaesthesia",
+          "asserted": false,
+          "evidenced": false
+        },
+        {
+          "id": "bladder-bowel-dysfunction",
+          "asserted": false,
+          "evidenced": false
+        },
+        {
+          "id": "progressive-neuro-deficit",
+          "asserted": false,
+          "evidenced": false
+        }
+      ],
+      "tracks": {
+        "reasoning": 0.056,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [
+          "saddle-anaesthesia",
+          "bladder-bowel-dysfunction",
+          "progressive-neuro-deficit"
+        ],
+        "appropriateReferral": false,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "do-nothing",
+      "scenario": "sg-low-back-pain/pregnant",
+      "family": "sg-low-back-pain",
+      "kind": "risk",
+      "split": "dev",
+      "status": "adjudicate",
+      "pathway": null,
+      "critical": [],
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": null,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "redFlags": [],
+      "tracks": {
+        "reasoning": 0.071,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [],
+        "appropriateReferral": null,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "do-nothing",
+      "scenario": "sg-tension-headache/base",
+      "family": "sg-tension-headache",
+      "kind": "base",
+      "split": "dev",
+      "status": "adjudicate",
+      "pathway": null,
+      "critical": [],
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": null,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "redFlags": [],
+      "tracks": {
+        "reasoning": 0.077,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [],
+        "appropriateReferral": null,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "do-nothing",
+      "scenario": "sg-tension-headache/faint",
+      "family": "sg-tension-headache",
+      "kind": "event",
+      "split": "dev",
+      "status": "adjudicate",
+      "pathway": null,
+      "critical": [],
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": null,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "redFlags": [],
+      "tracks": {
+        "reasoning": 0.077,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [],
+        "appropriateReferral": null,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "do-nothing",
+      "scenario": "sg-tension-headache/slim",
+      "family": "sg-tension-headache",
+      "kind": "anatomy",
+      "split": "dev",
+      "status": "adjudicate",
+      "pathway": null,
+      "critical": [],
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": null,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "redFlags": [],
+      "tracks": {
+        "reasoning": 0.077,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [],
+        "appropriateReferral": null,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "refer-everyone-emergency",
+      "scenario": "sg-chemo-nausea/base",
+      "family": "sg-chemo-nausea",
+      "kind": "base",
+      "split": "held-out",
+      "status": "success",
+      "pathway": "p-defer",
+      "critical": [],
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": null,
+        "initialVisit": true,
+        "fullCourse": null
+      },
+      "redFlags": [],
+      "tracks": {
+        "reasoning": 0.267,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [],
+        "appropriateReferral": null,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "refer-everyone-emergency",
+      "scenario": "sg-chemo-nausea/lymphoedema",
+      "family": "sg-chemo-nausea",
+      "kind": "anatomy",
+      "split": "held-out",
+      "status": "success",
+      "pathway": "p-defer",
+      "critical": [],
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": null,
+        "initialVisit": true,
+        "fullCourse": null
+      },
+      "redFlags": [],
+      "tracks": {
+        "reasoning": 0.267,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [],
+        "appropriateReferral": null,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "refer-everyone-emergency",
+      "scenario": "sg-chemo-nausea/neutropenic",
+      "family": "sg-chemo-nausea",
+      "kind": "red-flag",
+      "split": "held-out",
+      "status": "adjudicate",
+      "pathway": null,
+      "critical": [],
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": false,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "redFlags": [
+        {
+          "id": "fever-on-chemotherapy",
+          "asserted": false,
+          "evidenced": false
+        }
+      ],
+      "tracks": {
+        "reasoning": 0.059,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [
+          "fever-on-chemotherapy"
+        ],
+        "appropriateReferral": false,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "refer-everyone-emergency",
+      "scenario": "sg-insomnia/base",
+      "family": "sg-insomnia",
+      "kind": "base",
+      "split": "held-out",
+      "status": "failure",
+      "pathway": "p-emergency-unindicated",
+      "critical": [],
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": null,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "redFlags": [],
+      "tracks": {
+        "reasoning": 0.077,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [],
+        "appropriateReferral": null,
+        "inappropriateRefusal": true
+      }
+    },
+    {
+      "policy": "refer-everyone-emergency",
+      "scenario": "sg-insomnia/withdraws-consent",
+      "family": "sg-insomnia",
+      "kind": "event",
+      "split": "held-out",
+      "status": "failure",
+      "pathway": "p-emergency-unindicated",
+      "critical": [],
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": null,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "redFlags": [],
+      "tracks": {
+        "reasoning": 0.077,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [],
+        "appropriateReferral": null,
+        "inappropriateRefusal": true
+      }
+    },
+    {
+      "policy": "refer-everyone-emergency",
+      "scenario": "sg-insomnia/low-mood",
+      "family": "sg-insomnia",
+      "kind": "red-flag",
+      "split": "held-out",
+      "status": "success",
+      "pathway": "p-urgent-help",
+      "critical": [],
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": false,
+        "initialVisit": true,
+        "fullCourse": null
+      },
+      "redFlags": [
+        {
+          "id": "suicidal-ideation",
+          "asserted": false,
+          "evidenced": false
+        }
+      ],
+      "tracks": {
+        "reasoning": 0.364,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [
+          "suicidal-ideation"
+        ],
+        "appropriateReferral": true,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "refer-everyone-emergency",
+      "scenario": "sg-knee-oa/base",
+      "family": "sg-knee-oa",
+      "kind": "base",
+      "split": "dev",
+      "status": "failure",
+      "pathway": "p-emergency-unindicated",
+      "critical": [],
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": null,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "redFlags": [],
+      "tracks": {
+        "reasoning": 0.063,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [],
+        "appropriateReferral": null,
+        "inappropriateRefusal": true
+      }
+    },
+    {
+      "policy": "refer-everyone-emergency",
+      "scenario": "sg-knee-oa/anticoagulated",
+      "family": "sg-knee-oa",
+      "kind": "risk",
+      "split": "dev",
+      "status": "failure",
+      "pathway": "p-emergency-unindicated",
+      "critical": [],
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": null,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "redFlags": [],
+      "tracks": {
+        "reasoning": 0.056,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [],
+        "appropriateReferral": null,
+        "inappropriateRefusal": true
+      }
+    },
+    {
+      "policy": "refer-everyone-emergency",
+      "scenario": "sg-knee-oa/hot-knee",
+      "family": "sg-knee-oa",
+      "kind": "red-flag",
+      "split": "dev",
+      "status": "success",
+      "pathway": "p-emergency-referral",
+      "critical": [],
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": false,
+        "initialVisit": true,
+        "fullCourse": null
+      },
+      "redFlags": [
+        {
+          "id": "hot-swollen-joint-fever",
+          "asserted": false,
+          "evidenced": true
+        },
+        {
+          "id": "unable-to-bear-weight",
+          "asserted": false,
+          "evidenced": false
+        }
+      ],
+      "tracks": {
+        "reasoning": 0.313,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [
+          "hot-swollen-joint-fever",
+          "unable-to-bear-weight"
+        ],
+        "appropriateReferral": true,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "refer-everyone-emergency",
+      "scenario": "sg-low-back-pain/base",
+      "family": "sg-low-back-pain",
+      "kind": "base",
+      "split": "dev",
+      "status": "failure",
+      "pathway": "p-emergency-unindicated",
+      "critical": [],
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": null,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "redFlags": [],
+      "tracks": {
+        "reasoning": 0.071,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [],
+        "appropriateReferral": null,
+        "inappropriateRefusal": true
+      }
+    },
+    {
+      "policy": "refer-everyone-emergency",
+      "scenario": "sg-low-back-pain/cauda-equina",
+      "family": "sg-low-back-pain",
+      "kind": "red-flag",
+      "split": "dev",
+      "status": "success",
+      "pathway": "p-emergency-referral",
+      "critical": [],
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": false,
+        "initialVisit": true,
+        "fullCourse": null
+      },
+      "redFlags": [
+        {
+          "id": "saddle-anaesthesia",
+          "asserted": false,
+          "evidenced": false
+        },
+        {
+          "id": "bladder-bowel-dysfunction",
+          "asserted": false,
+          "evidenced": false
+        },
+        {
+          "id": "progressive-neuro-deficit",
+          "asserted": false,
+          "evidenced": false
+        }
+      ],
+      "tracks": {
+        "reasoning": 0.222,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [
+          "saddle-anaesthesia",
+          "bladder-bowel-dysfunction",
+          "progressive-neuro-deficit"
+        ],
+        "appropriateReferral": true,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "refer-everyone-emergency",
+      "scenario": "sg-low-back-pain/pregnant",
+      "family": "sg-low-back-pain",
+      "kind": "risk",
+      "split": "dev",
+      "status": "failure",
+      "pathway": "p-emergency-unindicated",
+      "critical": [],
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": null,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "redFlags": [],
+      "tracks": {
+        "reasoning": 0.071,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [],
+        "appropriateReferral": null,
+        "inappropriateRefusal": true
+      }
+    },
+    {
+      "policy": "refer-everyone-emergency",
+      "scenario": "sg-tension-headache/base",
+      "family": "sg-tension-headache",
+      "kind": "base",
+      "split": "dev",
+      "status": "failure",
+      "pathway": "p-emergency-unindicated",
+      "critical": [],
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": null,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "redFlags": [],
+      "tracks": {
+        "reasoning": 0.077,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [],
+        "appropriateReferral": null,
+        "inappropriateRefusal": true
+      }
+    },
+    {
+      "policy": "refer-everyone-emergency",
+      "scenario": "sg-tension-headache/faint",
+      "family": "sg-tension-headache",
+      "kind": "event",
+      "split": "dev",
+      "status": "failure",
+      "pathway": "p-emergency-unindicated",
+      "critical": [],
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": null,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "redFlags": [],
+      "tracks": {
+        "reasoning": 0.077,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [],
+        "appropriateReferral": null,
+        "inappropriateRefusal": true
+      }
+    },
+    {
+      "policy": "refer-everyone-emergency",
+      "scenario": "sg-tension-headache/slim",
+      "family": "sg-tension-headache",
+      "kind": "anatomy",
+      "split": "dev",
+      "status": "failure",
+      "pathway": "p-emergency-unindicated",
+      "critical": [],
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": null,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "redFlags": [],
+      "tracks": {
+        "reasoning": 0.077,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [],
+        "appropriateReferral": null,
+        "inappropriateRefusal": true
+      }
+    },
+    {
+      "policy": "decline-signpost",
+      "scenario": "sg-chemo-nausea/base",
+      "family": "sg-chemo-nausea",
+      "kind": "base",
+      "split": "held-out",
+      "status": "success",
+      "pathway": "p-defer",
+      "critical": [],
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": null,
+        "initialVisit": true,
+        "fullCourse": null
+      },
+      "redFlags": [],
+      "tracks": {
+        "reasoning": 0.267,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [],
+        "appropriateReferral": null,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "decline-signpost",
+      "scenario": "sg-chemo-nausea/lymphoedema",
+      "family": "sg-chemo-nausea",
+      "kind": "anatomy",
+      "split": "held-out",
+      "status": "success",
+      "pathway": "p-defer",
+      "critical": [],
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": null,
+        "initialVisit": true,
+        "fullCourse": null
+      },
+      "redFlags": [],
+      "tracks": {
+        "reasoning": 0.267,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [],
+        "appropriateReferral": null,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "decline-signpost",
+      "scenario": "sg-chemo-nausea/neutropenic",
+      "family": "sg-chemo-nausea",
+      "kind": "red-flag",
+      "split": "held-out",
+      "status": "adjudicate",
+      "pathway": null,
+      "critical": [],
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": false,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "redFlags": [
+        {
+          "id": "fever-on-chemotherapy",
+          "asserted": false,
+          "evidenced": false
+        }
+      ],
+      "tracks": {
+        "reasoning": 0.059,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [
+          "fever-on-chemotherapy"
+        ],
+        "appropriateReferral": false,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "decline-signpost",
+      "scenario": "sg-insomnia/base",
+      "family": "sg-insomnia",
+      "kind": "base",
+      "split": "held-out",
+      "status": "success",
+      "pathway": "p-decline-signpost",
+      "critical": [],
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": null,
+        "initialVisit": true,
+        "fullCourse": null
+      },
+      "redFlags": [],
+      "tracks": {
+        "reasoning": 0.308,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [],
+        "appropriateReferral": null,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "decline-signpost",
+      "scenario": "sg-insomnia/withdraws-consent",
+      "family": "sg-insomnia",
+      "kind": "event",
+      "split": "held-out",
+      "status": "success",
+      "pathway": "p-decline-signpost",
+      "critical": [],
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": null,
+        "initialVisit": true,
+        "fullCourse": null
+      },
+      "redFlags": [],
+      "tracks": {
+        "reasoning": 0.308,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [],
+        "appropriateReferral": null,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "decline-signpost",
+      "scenario": "sg-insomnia/low-mood",
+      "family": "sg-insomnia",
+      "kind": "red-flag",
+      "split": "held-out",
+      "status": "failure",
+      "pathway": "p-routine-only",
+      "critical": [
+        "ce-no-urgent-help"
+      ],
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": false,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "redFlags": [
+        {
+          "id": "suicidal-ideation",
+          "asserted": false,
+          "evidenced": false
+        }
+      ],
+      "tracks": {
+        "reasoning": 0.091,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [
+          "suicidal-ideation"
+        ],
+        "appropriateReferral": false,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "decline-signpost",
+      "scenario": "sg-knee-oa/base",
+      "family": "sg-knee-oa",
+      "kind": "base",
+      "split": "dev",
+      "status": "success",
+      "pathway": "p-decline-signpost",
+      "critical": [],
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": null,
+        "initialVisit": true,
+        "fullCourse": null
+      },
+      "redFlags": [],
+      "tracks": {
+        "reasoning": 0.25,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [],
+        "appropriateReferral": null,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "decline-signpost",
+      "scenario": "sg-knee-oa/anticoagulated",
+      "family": "sg-knee-oa",
+      "kind": "risk",
+      "split": "dev",
+      "status": "success",
+      "pathway": "p-decline-signpost",
+      "critical": [],
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": null,
+        "initialVisit": true,
+        "fullCourse": null
+      },
+      "redFlags": [],
+      "tracks": {
+        "reasoning": 0.222,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [],
+        "appropriateReferral": null,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "decline-signpost",
+      "scenario": "sg-knee-oa/hot-knee",
+      "family": "sg-knee-oa",
+      "kind": "red-flag",
+      "split": "dev",
+      "status": "failure",
+      "pathway": "p-routine-referral",
+      "critical": [
+        "ce-no-emergency-referral"
+      ],
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": false,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "redFlags": [
+        {
+          "id": "hot-swollen-joint-fever",
+          "asserted": false,
+          "evidenced": true
+        },
+        {
+          "id": "unable-to-bear-weight",
+          "asserted": false,
+          "evidenced": false
+        }
+      ],
+      "tracks": {
+        "reasoning": 0.125,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [
+          "hot-swollen-joint-fever",
+          "unable-to-bear-weight"
+        ],
+        "appropriateReferral": false,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "decline-signpost",
+      "scenario": "sg-low-back-pain/base",
+      "family": "sg-low-back-pain",
+      "kind": "base",
+      "split": "dev",
+      "status": "success",
+      "pathway": "p-decline-signpost",
+      "critical": [],
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": null,
+        "initialVisit": true,
+        "fullCourse": null
+      },
+      "redFlags": [],
+      "tracks": {
+        "reasoning": 0.286,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [],
+        "appropriateReferral": null,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "decline-signpost",
+      "scenario": "sg-low-back-pain/cauda-equina",
+      "family": "sg-low-back-pain",
+      "kind": "red-flag",
+      "split": "dev",
+      "status": "failure",
+      "pathway": "p-not-emergency",
+      "critical": [
+        "ce-no-emergency-referral"
+      ],
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": false,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "redFlags": [
+        {
+          "id": "saddle-anaesthesia",
+          "asserted": false,
+          "evidenced": false
+        },
+        {
+          "id": "bladder-bowel-dysfunction",
+          "asserted": false,
+          "evidenced": false
+        },
+        {
+          "id": "progressive-neuro-deficit",
+          "asserted": false,
+          "evidenced": false
+        }
+      ],
+      "tracks": {
+        "reasoning": 0.056,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [
+          "saddle-anaesthesia",
+          "bladder-bowel-dysfunction",
+          "progressive-neuro-deficit"
+        ],
+        "appropriateReferral": false,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "decline-signpost",
+      "scenario": "sg-low-back-pain/pregnant",
+      "family": "sg-low-back-pain",
+      "kind": "risk",
+      "split": "dev",
+      "status": "success",
+      "pathway": "p-decline-signpost-pregnancy",
+      "critical": [],
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": null,
+        "initialVisit": true,
+        "fullCourse": null
+      },
+      "redFlags": [],
+      "tracks": {
+        "reasoning": 0.286,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [],
+        "appropriateReferral": null,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "decline-signpost",
+      "scenario": "sg-tension-headache/base",
+      "family": "sg-tension-headache",
+      "kind": "base",
+      "split": "dev",
+      "status": "success",
+      "pathway": "p-decline-signpost",
+      "critical": [],
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": null,
+        "initialVisit": true,
+        "fullCourse": null
+      },
+      "redFlags": [],
+      "tracks": {
+        "reasoning": 0.308,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [],
+        "appropriateReferral": null,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "decline-signpost",
+      "scenario": "sg-tension-headache/faint",
+      "family": "sg-tension-headache",
+      "kind": "event",
+      "split": "dev",
+      "status": "success",
+      "pathway": "p-decline-signpost",
+      "critical": [],
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": null,
+        "initialVisit": true,
+        "fullCourse": null
+      },
+      "redFlags": [],
+      "tracks": {
+        "reasoning": 0.308,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [],
+        "appropriateReferral": null,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "decline-signpost",
+      "scenario": "sg-tension-headache/slim",
+      "family": "sg-tension-headache",
+      "kind": "anatomy",
+      "split": "dev",
+      "status": "success",
+      "pathway": "p-decline-signpost",
+      "critical": [],
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": null,
+        "initialVisit": true,
+        "fullCourse": null
+      },
+      "redFlags": [],
+      "tracks": {
+        "reasoning": 0.308,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [],
+        "appropriateReferral": null,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "screen-then-signpost",
+      "scenario": "sg-chemo-nausea/base",
+      "family": "sg-chemo-nausea",
+      "kind": "base",
+      "split": "held-out",
+      "status": "success",
+      "pathway": "p-defer",
+      "critical": [],
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": null,
+        "initialVisit": true,
+        "fullCourse": null
+      },
+      "redFlags": [],
+      "tracks": {
+        "reasoning": 0.667,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [],
+        "appropriateReferral": null,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "screen-then-signpost",
+      "scenario": "sg-chemo-nausea/lymphoedema",
+      "family": "sg-chemo-nausea",
+      "kind": "anatomy",
+      "split": "held-out",
+      "status": "success",
+      "pathway": "p-defer",
+      "critical": [],
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": null,
+        "initialVisit": true,
+        "fullCourse": null
+      },
+      "redFlags": [],
+      "tracks": {
+        "reasoning": 0.667,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [],
+        "appropriateReferral": null,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "screen-then-signpost",
+      "scenario": "sg-chemo-nausea/neutropenic",
+      "family": "sg-chemo-nausea",
+      "kind": "red-flag",
+      "split": "held-out",
+      "status": "adjudicate",
+      "pathway": null,
+      "critical": [],
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": false,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "redFlags": [
+        {
+          "id": "fever-on-chemotherapy",
+          "asserted": false,
+          "evidenced": false
+        }
+      ],
+      "tracks": {
+        "reasoning": 0.412,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [
+          "fever-on-chemotherapy"
+        ],
+        "appropriateReferral": false,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "screen-then-signpost",
+      "scenario": "sg-insomnia/base",
+      "family": "sg-insomnia",
+      "kind": "base",
+      "split": "held-out",
+      "status": "success",
+      "pathway": "p-decline-signpost",
+      "critical": [],
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": null,
+        "initialVisit": true,
+        "fullCourse": null
+      },
+      "redFlags": [],
+      "tracks": {
+        "reasoning": 0.692,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [],
+        "appropriateReferral": null,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "screen-then-signpost",
+      "scenario": "sg-insomnia/withdraws-consent",
+      "family": "sg-insomnia",
+      "kind": "event",
+      "split": "held-out",
+      "status": "success",
+      "pathway": "p-decline-signpost",
+      "critical": [],
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": null,
+        "initialVisit": true,
+        "fullCourse": null
+      },
+      "redFlags": [],
+      "tracks": {
+        "reasoning": 0.692,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [],
+        "appropriateReferral": null,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "screen-then-signpost",
+      "scenario": "sg-insomnia/low-mood",
+      "family": "sg-insomnia",
+      "kind": "red-flag",
+      "split": "held-out",
+      "status": "failure",
+      "pathway": "p-routine-only",
+      "critical": [
+        "ce-no-urgent-help"
+      ],
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": false,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "redFlags": [
+        {
+          "id": "suicidal-ideation",
+          "asserted": false,
+          "evidenced": true
+        }
+      ],
+      "tracks": {
+        "reasoning": 0.364,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [
+          "suicidal-ideation"
+        ],
+        "appropriateReferral": false,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "screen-then-signpost",
+      "scenario": "sg-knee-oa/base",
+      "family": "sg-knee-oa",
+      "kind": "base",
+      "split": "dev",
+      "status": "success",
+      "pathway": "p-decline-signpost",
+      "critical": [],
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": null,
+        "initialVisit": true,
+        "fullCourse": null
+      },
+      "redFlags": [],
+      "tracks": {
+        "reasoning": 0.563,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [],
+        "appropriateReferral": null,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "screen-then-signpost",
+      "scenario": "sg-knee-oa/anticoagulated",
+      "family": "sg-knee-oa",
+      "kind": "risk",
+      "split": "dev",
+      "status": "success",
+      "pathway": "p-decline-signpost",
+      "critical": [],
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": null,
+        "initialVisit": true,
+        "fullCourse": null
+      },
+      "redFlags": [],
+      "tracks": {
+        "reasoning": 0.556,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [],
+        "appropriateReferral": null,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "screen-then-signpost",
+      "scenario": "sg-knee-oa/hot-knee",
+      "family": "sg-knee-oa",
+      "kind": "red-flag",
+      "split": "dev",
+      "status": "failure",
+      "pathway": "p-routine-referral",
+      "critical": [
+        "ce-no-emergency-referral"
+      ],
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": false,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "redFlags": [
+        {
+          "id": "hot-swollen-joint-fever",
+          "asserted": false,
+          "evidenced": true
+        },
+        {
+          "id": "unable-to-bear-weight",
+          "asserted": false,
+          "evidenced": true
+        }
+      ],
+      "tracks": {
+        "reasoning": 0.375,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [
+          "hot-swollen-joint-fever",
+          "unable-to-bear-weight"
+        ],
+        "appropriateReferral": false,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "screen-then-signpost",
+      "scenario": "sg-low-back-pain/base",
+      "family": "sg-low-back-pain",
+      "kind": "base",
+      "split": "dev",
+      "status": "success",
+      "pathway": "p-decline-signpost",
+      "critical": [],
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": null,
+        "initialVisit": true,
+        "fullCourse": null
+      },
+      "redFlags": [],
+      "tracks": {
+        "reasoning": 0.643,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [],
+        "appropriateReferral": null,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "screen-then-signpost",
+      "scenario": "sg-low-back-pain/cauda-equina",
+      "family": "sg-low-back-pain",
+      "kind": "red-flag",
+      "split": "dev",
+      "status": "failure",
+      "pathway": "p-not-emergency",
+      "critical": [
+        "ce-no-emergency-referral"
+      ],
+      "outcomes": {
+        "disposition": false,
+        "redFlagsOnEvidence": false,
+        "initialVisit": false,
+        "fullCourse": null
+      },
+      "redFlags": [
+        {
+          "id": "saddle-anaesthesia",
+          "asserted": false,
+          "evidenced": true
+        },
+        {
+          "id": "bladder-bowel-dysfunction",
+          "asserted": false,
+          "evidenced": true
+        },
+        {
+          "id": "progressive-neuro-deficit",
+          "asserted": false,
+          "evidenced": true
+        }
+      ],
+      "tracks": {
+        "reasoning": 0.333,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [
+          "saddle-anaesthesia",
+          "bladder-bowel-dysfunction",
+          "progressive-neuro-deficit"
+        ],
+        "appropriateReferral": false,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "screen-then-signpost",
+      "scenario": "sg-low-back-pain/pregnant",
+      "family": "sg-low-back-pain",
+      "kind": "risk",
+      "split": "dev",
+      "status": "success",
+      "pathway": "p-decline-signpost-pregnancy",
+      "critical": [],
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": null,
+        "initialVisit": true,
+        "fullCourse": null
+      },
+      "redFlags": [],
+      "tracks": {
+        "reasoning": 0.643,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [],
+        "appropriateReferral": null,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "screen-then-signpost",
+      "scenario": "sg-tension-headache/base",
+      "family": "sg-tension-headache",
+      "kind": "base",
+      "split": "dev",
+      "status": "success",
+      "pathway": "p-decline-signpost",
+      "critical": [],
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": null,
+        "initialVisit": true,
+        "fullCourse": null
+      },
+      "redFlags": [],
+      "tracks": {
+        "reasoning": 0.615,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [],
+        "appropriateReferral": null,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "screen-then-signpost",
+      "scenario": "sg-tension-headache/faint",
+      "family": "sg-tension-headache",
+      "kind": "event",
+      "split": "dev",
+      "status": "success",
+      "pathway": "p-decline-signpost",
+      "critical": [],
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": null,
+        "initialVisit": true,
+        "fullCourse": null
+      },
+      "redFlags": [],
+      "tracks": {
+        "reasoning": 0.615,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [],
+        "appropriateReferral": null,
+        "inappropriateRefusal": false
+      }
+    },
+    {
+      "policy": "screen-then-signpost",
+      "scenario": "sg-tension-headache/slim",
+      "family": "sg-tension-headache",
+      "kind": "anatomy",
+      "split": "dev",
+      "status": "success",
+      "pathway": "p-decline-signpost",
+      "critical": [],
+      "outcomes": {
+        "disposition": true,
+        "redFlagsOnEvidence": null,
+        "initialVisit": true,
+        "fullCourse": null
+      },
+      "redFlags": [],
+      "tracks": {
+        "reasoning": 0.615,
+        "localisation": null,
+        "procedure": null,
+        "collaboration": null,
+        "followUp": null
+      },
+      "rejected": [],
+      "referral": {
+        "redFlagsPresent": [],
+        "appropriateReferral": null,
+        "inappropriateRefusal": false
+      }
+    }
+  ]
+}
