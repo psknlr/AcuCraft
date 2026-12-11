@@ -2,7 +2,7 @@ import { Plane, Raycaster, Vector2, Vector3 } from "three";
 import { Director, type Shot } from "./director.js";
 import { Engine } from "./engine.js";
 import { Hud } from "./hud.js";
-import { NeedleLayer, type NeedleSpec } from "./needles.js";
+import { latestNeedleInPlace, NeedleLayer, type NeedleSpec } from "./needles.js";
 import { Person, patientAppearance, patientPlacement, practitionerAppearance, practitionerPlacement, type Placement, type SetName } from "./cast.js";
 import { buildSets, CONSULT, TREATMENT, type ModelRef } from "./set.js";
 import { SiteFinder, siteOfInsertion, type SkinSite } from "./sites.js";
@@ -403,6 +403,8 @@ export async function mountStage(host: HTMLElement, info: StageInfoWithModels, o
       specs.push({ id: n.needle, target: plans.get(n.needle)?.target || n.target, site, angleDeg: g.angleDeg, azimuthDeg: g.azimuthDeg, depthCm: g.depthCm, length: g.lengthMm / 1000, diameterMm: g.diameterMm });
     }
     needles.sync(specs, performance.now(), animate && !moved);
+    // the latest needle still in place (a record opened afresh, or the latest one taken out): what "Needle" shows
+    if (!lastNeedle || !needles.siteOf(lastNeedle)) lastNeedle = latestNeedleInPlace(next.timeline, (id) => needles.siteOf(id) !== null);
     const marks: { id: string; site: SkinSite; stale: boolean }[] = [];
     for (const m of view.localisation.marks) {
       const site = finder?.find({ region: m.region, side: m.side, u: m.u, v: m.v });

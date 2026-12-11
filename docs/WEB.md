@@ -169,7 +169,12 @@ The view draws the encounter as the record has it, in step with it:
 - **The people** are drawn with ClinicalCraft's figure kit — the same figures as its 3D world — from the
   bundle of the pinned engine: the patient as their case describes them (skin, hair, build, clothes; a variant may
   change how they look, never say its name) and built to their height, in the position on the record — seated at
-  the desk, standing, or on the couch on their back, face down or on one side, bare under towels; the practitioner
+  the desk, standing, or on the couch on their back, face down or on one side, bare under towels. On their back
+  with the knees bent (`supine-knee-flexed`), the legs rest over a 15 cm roll (`web/stage/knee-roll.ts`). The pelvis
+  stays on the couch, and each thigh is raised until the back of the knee rests on the roll. The knee then bends
+  until the heel rests on the couch again, and the towel over the hips rises with the thighs. The two angles are
+  solved against the drawn skin, about 13° at the hip and 32° at the knee for someone 165 cm tall, and the knee's
+  chart is found on the bent leg. The practitioner
   in a white coat, at the actor's actual floor position. Click-to-walk, the focused map's arrow/WASD controls, and
   Shift-click on the 3D floor all submit the same `move` tool; the practitioner follows the world's planned
   corners with continuous gait and turning, at the engine's walking pace (1.2 m/s, or 0.8 m/s while escorting a
@@ -206,8 +211,9 @@ The view draws the encounter as the record has it, in step with it:
   did it; the needles in place with a retention ring against the plan's retention time.
 - **The camera** is directed by default: an establishing shot, the patient's face while they speak, a close view of
   each needle as it goes in or each mark as it is made, a new shot when the patient moves. Dragging or scrolling
-  takes it (free camera); "Auto camera" gives it back. "Room", "Patient" and "Needle" are shots on demand; the
-  picture button saves a PNG; full screen is offered.
+  takes it (free camera); "Auto camera" gives it back. "Room", "Patient" and "Needle" are shots on demand; "Needle"
+  shows the needle put in last of those still in place, also in a record just opened. The picture button saves a
+  PNG; full screen is offered.
 - **Rendering**: physically based materials lit by an image of a room, a low sun through the window with soft
   shadows (and the blinds' stripes), the ceiling panel as an area light, ground-truth ambient occlusion, a shallow
   depth of field on close shots, a touch of bloom, a filmic grade and vignette; on skin seen close, a fine grain

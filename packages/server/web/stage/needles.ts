@@ -599,3 +599,13 @@ export class NeedleLayer {
     this.live.delete(l.spec.id);
   }
 }
+
+/** The needle inserted last of those still in place, from the record's timeline (null: none in place). */
+export function latestNeedleInPlace(timeline: readonly { tool: string; status: string; input: Record<string, unknown> }[], inPlace: (id: string) => boolean): string | null {
+  for (let i = timeline.length - 1; i >= 0; i--) {
+    const e = timeline[i]!;
+    const id = typeof e.input.needleId === "string" ? e.input.needleId : null;
+    if (e.tool === "insert_needle" && id && (e.status === "executed" || e.status === "partial") && inPlace(id)) return id;
+  }
+  return null;
+}

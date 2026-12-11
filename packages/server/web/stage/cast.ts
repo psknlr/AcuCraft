@@ -5,6 +5,7 @@ import { CONSULT, COUCH_TOP, SEAT_TOP, TREATMENT } from "./set.js";
 import type { StageInfo } from "./types.js";
 import { AvatarRig, type HandSide, type ReachResult } from "./rig.js";
 import { turnTowards } from "./kinematics.js";
+import { disposeKneeRoll, restKneesOnRoll, type KneeBend } from "./knee-roll.js";
 import { WALK_M_PER_MIN } from "@acucraft/core";
 
 /** The pace the world times a walk at (m/s): what is drawn takes as long as the record says it took. */
@@ -79,6 +80,8 @@ export class Person {
   private speech = 0;
   private readonly breathPhase: number;
   private readonly animation: AvatarRig | null;
+  /** On their back with the knees bent: the legs over a roll (`knee-roll.ts`). */
+  readonly kneeRoll: KneeBend | null;
   private route: { x: number; z: number }[] = [];
   /** The pace of the walk being drawn (m/s). */
   private speed = WALK_SPEED;
@@ -92,6 +95,7 @@ export class Person {
     this.rig.root.rotation.y = placement.at.rot * DEG;
     this.destination = { ...placement.at };
     this.animation = placement.options.posture === "standing" ? new AvatarRig(this.rig) : null;
+    this.kneeRoll = placement.position === "supine-knee-flexed" ? restKneesOnRoll(this.rig) : null;
     this.rig.root.traverse((o) => {
       if ((o as { isMesh?: boolean }).isMesh && o.visible) {
         o.castShadow = true;
@@ -231,6 +235,7 @@ export class Person {
 
   dispose(): void {
     this.holder.remove(this.rig.root);
+    disposeKneeRoll(this.kneeRoll);
     disposeRig(this.rig);
   }
 }

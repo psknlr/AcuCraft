@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Mesh, Vector3 } from "three";
 import { MANIPULATION_TECHNIQUES } from "@acucraft/core";
 import { exteriorGeometry, exteriorShape, updateExteriorGeometry } from "../web/stage/needle-shape.js";
-import { NeedleLayer, type NeedleSpec } from "../web/stage/needles.js";
+import { latestNeedleInPlace, NeedleLayer, type NeedleSpec } from "../web/stage/needles.js";
 
 beforeEach(() => vi.stubGlobal("document", { createElement: () => ({ width: 0, height: 0, getContext: () => ({ fillStyle: "", fillRect() {}, createRadialGradient: () => ({ addColorStop() {} }) }) }) }));
 afterEach(() => vi.unstubAllGlobals());
@@ -55,5 +55,18 @@ describe("exterior-only needle choreography", () => {
     root.updateMatrixWorld(true);
     expect(point.getWorldPosition(new Vector3()).distanceTo(s.site.p.clone().addScaledVector(inwardAxis, 0.02))).toBeLessThan(1e-8);
     layer.clear();
+  });
+});
+
+describe("the latest needle (the \"Needle\" shot)", () => {
+  const entry = (tool: string, needleId: string, status = "executed") => ({ tool, status, input: { needleId } });
+  const timeline = [entry("insert_needle", "a"), entry("insert_needle", "b", "partial"), entry("insert_needle", "c", "blocked"), entry("adjust_needle", "a")];
+
+  it("is the needle inserted last of those still in place, also for a record opened afresh", () => {
+    expect(latestNeedleInPlace(timeline, () => true)).toBe("b");
+    // once that one is out, the one before it
+    expect(latestNeedleInPlace(timeline, (id) => id !== "b")).toBe("a");
+    expect(latestNeedleInPlace(timeline, () => false)).toBeNull();
+    expect(latestNeedleInPlace([], () => true)).toBeNull();
   });
 });
